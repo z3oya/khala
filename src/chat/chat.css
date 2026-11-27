@@ -61,9 +61,11 @@
   z-index: 20;
 }
 
-/* Reset App.css's legacy global button rules inside this subtree; :where()
- * keeps it at (0,1,0) so single-class rules below win by source order. */
-.chat-app :where(button) {
+/* Reset global button rules (UA defaults and the greet container's) inside
+ * the app shell and modal overlays; :where() keeps it at (0,1,0) so
+ * single-class rules below win by source order. */
+.chat-app :where(button),
+.modal-overlay :where(button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -81,13 +83,15 @@
 }
 
 .chat-app :where(button):focus-visible,
+.modal-overlay :where(button):focus-visible,
 .chat-app :where([role="button"]):focus-visible,
 .chat-app :where(textarea):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 
-.chat-app :where(button):disabled {
+.chat-app :where(button):disabled,
+.modal-overlay :where(button):disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -851,9 +855,8 @@
   inset: 0;
   z-index: 400;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding-top: 18vh;
   background: var(--scrim);
 }
 .modal {

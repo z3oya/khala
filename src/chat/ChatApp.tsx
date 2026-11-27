@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Bot, Puzzle, Settings, Workflow } from "lucide-react";
 import { useMockChat } from "./useMockChat";
-import { I18nProvider, useI18n } from "./i18n";
+import { useI18n } from "./i18n";
 import { TaskSidebar } from "./sidebar/TaskSidebar";
 import { useTaskSidebarPrefs } from "./sidebar/useTaskSidebarPrefs";
 import { clampSidebarWidth } from "./useSidebarResize";
@@ -43,14 +43,6 @@ const PLACEHOLDERS: Record<PlaceholderPage, { icon: typeof Workflow; key: "autom
 };
 
 export function ChatApp() {
-  return (
-    <I18nProvider>
-      <ChatShell />
-    </I18nProvider>
-  );
-}
-
-function ChatShell() {
   const { t } = useI18n();
   const {
     sessions,

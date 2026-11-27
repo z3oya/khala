@@ -63,8 +63,8 @@ function WindowControls() {
         type="button"
         className="win-btn win-btn-close"
         data-testid="chat-win-close"
-        title={t("winClose")}
-        aria-label={t("winClose")}
+        title={t("winHide")}
+        aria-label={t("winHide")}
         onClick={close}
       >
         <X size={14} />

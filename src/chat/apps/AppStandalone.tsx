@@ -4,23 +4,12 @@
 import { useLifecycle } from "../../react/useLifecycle";
 import { resolveApp } from "./appsStore";
 import { APP_MIN_SIZE } from "./appLauncher";
-import { I18nProvider } from "../i18n";
 import { useTheme } from "../useTheme";
 import "../tokens.css";
 import "../chat.css";
 
 export function AppStandalone({ appId }: { appId: string }) {
-  return (
-    <I18nProvider>
-      <StandaloneBody appId={appId} />
-    </I18nProvider>
-  );
-}
-
-function StandaloneBody({ appId }: { appId: string }) {
   const app = resolveApp(appId);
-  /* Separate document: activates the <html data-theme> effect so this window
-   * follows main-window theme switches via the storage event. */
   useTheme();
 
   useLifecycle(() => {

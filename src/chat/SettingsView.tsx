@@ -8,6 +8,7 @@ import { transport } from "../lib/rpc";
 import { useGreet } from "../greet/useGreet";
 import { useAboutInfo } from "./state/aboutInfoStore";
 import { relTime, useI18n, type MsgKey, type StringKey } from "./i18n";
+import { useCloseAction, type CloseActionSetting } from "./closeAction";
 import type { ThemeSetting } from "./useTheme";
 import type { Session } from "./types";
 
@@ -108,6 +109,11 @@ export const THEME_OPTIONS: { id: ThemeSetting; labelKey: "valLight" | "valDark"
   { id: "light", labelKey: "valLight" },
   { id: "dark", labelKey: "valDark" },
   { id: "system", labelKey: "valSystem" },
+];
+
+const CLOSE_ACTION_OPTIONS: { id: CloseActionSetting; labelKey: "closeActionTray" | "closeActionExit" }[] = [
+  { id: "tray", labelKey: "closeActionTray" },
+  { id: "exit", labelKey: "closeActionExit" },
 ];
 
 const MOCK_RECORD_COUNT = 3;
@@ -312,6 +318,7 @@ export function SettingsPanel({
   onDeleteArchive: (id: string) => void;
 }) {
   const { lang, setLang, t } = useI18n();
+  const [closeAction, setCloseAction] = useCloseAction();
   const active = SECTIONS.find((s) => s.id === activeId) ?? SECTIONS[0];
 
   return (
@@ -326,25 +333,46 @@ export function SettingsPanel({
         {active.id === "about" && <AboutPanel />}
         <div className="st-rows">
           {active.id === "general" && (
-            <div className="st-row" data-testid="chat-settings-language-row">
-              <span className="st-row-label">{t("rowLanguage")}</span>
-              <span className="lang-options">
-                {LANG_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`lang-option${lang === opt.id ? " active" : ""}`}
-                    data-testid="chat-settings-lang-option"
-                    data-lang={opt.id}
-                    data-active={lang === opt.id}
-                    aria-pressed={lang === opt.id}
-                    onClick={() => setLang(opt.id)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </span>
-            </div>
+            <>
+              <div className="st-row" data-testid="chat-settings-language-row">
+                <span className="st-row-label">{t("rowLanguage")}</span>
+                <span className="lang-options">
+                  {LANG_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`lang-option${lang === opt.id ? " active" : ""}`}
+                      data-testid="chat-settings-lang-option"
+                      data-lang={opt.id}
+                      data-active={lang === opt.id}
+                      aria-pressed={lang === opt.id}
+                      onClick={() => setLang(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </span>
+              </div>
+              <div className="st-row" data-testid="chat-settings-close-action-row">
+                <span className="st-row-label">{t("rowCloseAction")}</span>
+                <span className="lang-options">
+                  {CLOSE_ACTION_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`lang-option${closeAction === opt.id ? " active" : ""}`}
+                      data-testid="chat-settings-close-action-option"
+                      data-opt={opt.id}
+                      data-active={closeAction === opt.id}
+                      aria-pressed={closeAction === opt.id}
+                      onClick={() => setCloseAction(opt.id)}
+                    >
+                      {t(opt.labelKey)}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            </>
           )}
           {active.id === "appearance" && (
             <div className="st-row" data-testid="chat-settings-theme-row">

@@ -1,11 +1,10 @@
 /*
- * khala chat — design tokens (light + dark). Everything is scoped to .chat-app
- * except the pre-mount html background at the bottom.
+ * khala chat — design tokens (light + dark), hosted on :root.
  * Dark theme: <html data-theme="dark"> (inline FOUC guard in index.html +
  * useTheme at runtime) selects the dark block below. Only color tokens are
  * overridden; geometry and type tokens are shared across themes.
  */
-.chat-app {
+:root {
   color-scheme: light;
 
   /* Palette: warm-white -> progressive grays -> deep gray (no pure #fff/#000). */
@@ -85,7 +84,7 @@
  * ink inverts to near-white (user bubble / primary buttons keep their
  * highest-emphasis role), functional hues lift one step for contrast.
  */
-:root[data-theme="dark"] .chat-app {
+:root[data-theme="dark"] {
   color-scheme: dark;
 
   --bg: #131316; /* main canvas / message area */

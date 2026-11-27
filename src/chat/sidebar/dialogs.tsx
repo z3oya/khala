@@ -3,7 +3,7 @@ import { useI18n } from "../i18n";
 import { useSignalHandler } from "../state/documentSignals";
 import type { Project, Session } from "../types";
 
-function Modal({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid: string }) {
+export function Modal({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid: string }) {
   useSignalHandler("keydown", (e) => {
     if (e.key === "Escape") onClose();
   });
