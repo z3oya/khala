@@ -1,7 +1,7 @@
 /* Standalone app body for a child window (#/app/<id>), under the shared
  * .chat-app token scope. Browser popups clamp their own size to
  * APP_MIN_SIZE; Tauri windows enforce minWidth/minHeight natively. */
-import { useEffect } from "react";
+import { useLifecycle } from "../../react/useLifecycle";
 import { resolveApp } from "./appsStore";
 import { APP_MIN_SIZE } from "./appLauncher";
 import { I18nProvider } from "../i18n";
@@ -23,7 +23,7 @@ function StandaloneBody({ appId }: { appId: string }) {
    * follows main-window theme switches via the storage event. */
   useTheme();
 
-  useEffect(() => {
+  useLifecycle(() => {
     document.title = app ? app.name : "khala app";
     if ("__TAURI_INTERNALS__" in window) return; // native min-size handles it
     const clamp = () => {
@@ -33,7 +33,7 @@ function StandaloneBody({ appId }: { appId: string }) {
     };
     window.addEventListener("resize", clamp);
     return () => window.removeEventListener("resize", clamp);
-  }, [app]);
+  });
 
   if (!app) {
     return (

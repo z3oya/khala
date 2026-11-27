@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { createPortal } from "react-dom";
 import {
@@ -16,6 +16,8 @@ import {
   KEY_TAB_COMMAND,
 } from "lexical";
 import { useI18n, type StringKey } from "../i18n";
+import { useLifecycle } from "../../react/useLifecycle";
+import { useRenderAdjust } from "../../react/useRenderAdjust";
 import { PROGRAMMATIC_UPDATE_TAG } from "./editorUpdateTags";
 import {
   buildCommandItems,
@@ -107,7 +109,6 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
   const [activeTrigger, setActiveTrigger] = useState<ActivePromptInputTrigger | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const dismissedSignatureRef = useRef<string | null>(null);
-  const activeSignatureRef = useRef<string | null>(null);
 
   const tStr = useCallback((key: StringKey) => t(key), [t]);
   const commandItems = useMemo(() => buildCommandItems(tStr), [tStr]);
@@ -143,13 +144,19 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
     );
   }, [activeTrigger, deferredActiveQuery, itemsByTrigger]);
 
-  useEffect(() => {
-    activeSignatureRef.current = activeSignature;
-  }, [activeSignature]);
+  const scrollSelected = useCallback(() => {
+    requestAnimationFrame(() => {
+      const list = container?.querySelector<HTMLElement>(".mention-panel-list");
+      list?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
+    });
+  }, [container]);
 
-  useEffect(() => {
+  const activeSignatureRef = useRef(activeSignature);
+  useRenderAdjust(activeSignature, () => {
+    activeSignatureRef.current = activeSignature;
     setSelectedIndex(0);
-  }, [activeSignature]);
+    scrollSelected();
+  });
 
   const insertMentionItem = useCallback(
     (item: MentionItem) => {
@@ -220,8 +227,8 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
     [flatItems, insertMentionItem],
   );
 
-  useEffect(() => {
-    return editor.registerUpdateListener(({ editorState, tags }) => {
+  useLifecycle(() =>
+    editor.registerUpdateListener(({ editorState, tags }) => {
       // Programmatic backfill is not user input; skip trigger detection (see editorUpdateTags.ts).
       if (tags.has(PROGRAMMATIC_UPDATE_TAG)) {
         return;
@@ -264,21 +271,23 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
             : { trigger: nextActiveToken.trigger, query: nextActiveToken.query },
         );
       });
-    });
-  }, [editor]);
+    }),
+  );
 
-  /* Commands register once per panel-open; the latest-ref avoids re-registering per keystroke. */
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
   const latestRef = useRef({ flatItems, selectedIndex, selectOption });
   latestRef.current = { flatItems, selectedIndex, selectOption };
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+  useLifecycle(() => {
+    const gated =
+      (handler: (event: KeyboardEvent | null) => boolean) =>
+      (event: KeyboardEvent | null) =>
+        isOpenRef.current ? handler(event) : false;
 
     const unregisterDown = editor.registerCommand(
       KEY_ARROW_DOWN_COMMAND,
-      (event) => {
+      gated((event) => {
         const { flatItems } = latestRef.current;
         if (flatItems.length === 0) {
           return false;
@@ -286,14 +295,15 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
         event?.preventDefault();
         event?.stopPropagation();
         setSelectedIndex((prev) => (prev + 1) % flatItems.length);
+        scrollSelected();
         return true;
-      },
+      }),
       COMMAND_PRIORITY_CRITICAL,
     );
 
     const unregisterUp = editor.registerCommand(
       KEY_ARROW_UP_COMMAND,
-      (event) => {
+      gated((event) => {
         const { flatItems } = latestRef.current;
         if (flatItems.length === 0) {
           return false;
@@ -301,14 +311,15 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
         event?.preventDefault();
         event?.stopPropagation();
         setSelectedIndex((prev) => (prev - 1 + flatItems.length) % flatItems.length);
+        scrollSelected();
         return true;
-      },
+      }),
       COMMAND_PRIORITY_CRITICAL,
     );
 
     const unregisterEnter = editor.registerCommand(
       KEY_ENTER_COMMAND,
-      (event) => {
+      gated((event) => {
         const { selectedIndex, selectOption } = latestRef.current;
         if (!selectOption(selectedIndex)) {
           return false;
@@ -316,13 +327,13 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
         event?.preventDefault();
         event?.stopPropagation();
         return true;
-      },
+      }),
       COMMAND_PRIORITY_CRITICAL,
     );
 
     const unregisterTab = editor.registerCommand(
       KEY_TAB_COMMAND,
-      (event) => {
+      gated((event) => {
         const { selectedIndex, selectOption } = latestRef.current;
         if (!selectOption(selectedIndex)) {
           return false;
@@ -330,26 +341,27 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
         event?.preventDefault();
         event?.stopPropagation();
         return true;
-      },
+      }),
       COMMAND_PRIORITY_CRITICAL,
     );
 
     const unregisterEscape = editor.registerCommand(
       KEY_ESCAPE_COMMAND,
-      (event) => {
+      gated((event) => {
         event?.preventDefault();
         event?.stopPropagation();
         dismissedSignatureRef.current = activeSignatureRef.current;
         setActiveTrigger(null);
         setSelectedIndex(0);
         return true;
-      },
+      }),
       COMMAND_PRIORITY_CRITICAL,
     );
 
     const unregisterBlur = editor.registerCommand(
       BLUR_COMMAND,
       () => {
+        if (!isOpenRef.current) return false;
         dismissedSignatureRef.current = null;
         setActiveTrigger(null);
         setSelectedIndex(0);
@@ -366,7 +378,7 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
       unregisterEscape();
       unregisterBlur();
     };
-  }, [editor, isOpen]);
+  });
 
   if (!isOpen || !container) {
     return null;

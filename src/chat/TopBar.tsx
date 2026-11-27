@@ -1,8 +1,10 @@
 /* In-card header; chips are chat-view only. The sidebar toggle floats top-left. */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, Copy, Minus, Shield, ShieldCheck, Square, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useI18n } from "./i18n";
+import { useSignalHandler } from "./state/documentSignals";
+import { useWindowMaximized } from "./state/windowStateStore";
 import type { View } from "./types";
 
 const MODELS = ["GLM-5.3", "GLM-5.3-Air", "GLM-5.3-Flash"];
@@ -28,17 +30,7 @@ interface Props {
 /** Frameless-window controls (- □ X); mounted only inside the Tauri shell. */
 function WindowControls() {
   const { t } = useI18n();
-  const [maximized, setMaximized] = useState(false);
-
-  useEffect(() => {
-    const win = getCurrentWindow();
-    const sync = () => win.isMaximized().then(setMaximized).catch(() => {});
-    sync();
-    const unlisten = win.onResized(sync);
-    return () => {
-      unlisten.then((f) => f()).catch(() => {});
-    };
-  }, []);
+  const maximized = useWindowMaximized();
 
   const minimize = () => getCurrentWindow().minimize().catch(() => {});
   const toggleMaximize = () => getCurrentWindow().toggleMaximize().catch(() => {});
@@ -89,12 +81,19 @@ export function TopBar({ view, title }: Props) {
   const [autoApprove, setAutoApprove] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!modelOpen) return;
-    const close = (e: MouseEvent) => {
+  /* Dismiss + listbox navigation while the menu is open; documentSignals
+   * keeps the same document-level bubble semantics as the old listeners. */
+  useSignalHandler(
+    "mousedown",
+    (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setModelOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
+    },
+    modelOpen,
+  );
+  useSignalHandler("wheel", () => setModelOpen(false), modelOpen);
+  useSignalHandler(
+    "keydown",
+    (e) => {
       if (e.key === "Escape") {
         setModelOpen(false);
         return;
@@ -106,16 +105,9 @@ export function TopBar({ view, title }: Props) {
         const step = e.key === "ArrowDown" ? 1 : MODELS.length - 1;
         return MODELS[(i + step) % MODELS.length];
       });
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("wheel", close, { passive: true });
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("wheel", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [modelOpen]);
+    },
+    modelOpen,
+  );
 
   return (
     <header className="chat-topbar" data-testid="chat-topbar" data-tauri-drag-region>

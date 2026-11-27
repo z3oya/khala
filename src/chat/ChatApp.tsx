@@ -1,19 +1,21 @@
 /* Chat shell; root data-* attributes are agent assertion anchors. */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Bot, Puzzle, Settings, Workflow } from "lucide-react";
 import { useMockChat } from "./useMockChat";
 import { I18nProvider, useI18n } from "./i18n";
 import { TaskSidebar } from "./sidebar/TaskSidebar";
 import { useTaskSidebarPrefs } from "./sidebar/useTaskSidebarPrefs";
-import { MIN_SIDEBAR_WIDTH } from "./useSidebarResize";
+import { clampSidebarWidth } from "./useSidebarResize";
 import { useTheme } from "./useTheme";
+import { useSignalHandler } from "./state/documentSignals";
+import { useViewportSize } from "./state/viewportStore";
 import { TopBar } from "./TopBar";
 import { SETTINGS_SECTION_IDS, SettingsSidebar, SettingsPanel } from "./SettingsView";
 import { SettingsGearMenu } from "./SettingsGearMenu";
 import { AppsView } from "./apps/AppsView";
 import { LogoToggle } from "./LogoToggle";
 import { MessageList } from "./MessageList";
-import { Composer } from "./Composer";
+import { Composer, type ComposerApi } from "./Composer";
 import { EmptyState } from "./EmptyState";
 import { PlaceholderView } from "./PlaceholderView";
 import type { PlaceholderPage, View } from "./types";
@@ -87,22 +89,20 @@ function ChatShell() {
   const [sidebarDragging, setSidebarDragging] = useState(false);
   const [input, setInput] = useState("");
 
-  useEffect(() => {
-    const clamp = () =>
-      setSidebarWidth((w) => {
-        const max = Math.max(MIN_SIDEBAR_WIDTH, Math.floor(window.innerWidth / 2));
-        return Math.min(Math.max(w, MIN_SIDEBAR_WIDTH), max);
-      });
-    window.addEventListener("resize", clamp);
-    return () => window.removeEventListener("resize", clamp);
-  }, []);
+  const { width: viewportWidth } = useViewportSize();
+  const effectiveSidebarWidth = clampSidebarWidth(sidebarWidth, viewportWidth);
 
   const isDraft = activeSession === null;
-  const isEmpty = isDraft || activeSession.messages.length === 0;
   const suggestions = t("suggestions");
 
   const composerValue = isDraft ? (draft?.text ?? "") : input;
   const setComposerValue = (v: string) => (isDraft ? updateDraftText(v) : setInput(v));
+  const composerApi = useRef<ComposerApi | null>(null);
+  const applyComposerText = (v: string) => {
+    if (composerApi.current) composerApi.current.setText(v);
+    else setComposerValue(v);
+  };
+
   /* # panel candidates: lightweight projection keeps the array reference stable. */
   const sessionRefs = useMemo(
     () => sessions.map((s) => ({ id: s.id, title: s.title })),
@@ -115,7 +115,7 @@ function ChatShell() {
   };
 
   const pickSuggestion = (text: string) => {
-    setComposerValue(text);
+    applyComposerText(text);
   };
 
   const [settingsJustClosed, setSettingsJustClosed] = useState(false);
@@ -146,21 +146,17 @@ function ChatShell() {
   };
   const buildInChat = () => {
     setView("chat");
-    setComposerValue(t("appsBuildPrompt"));
+    applyComposerText(t("appsBuildPrompt"));
   };
 
   /* Ctrl/Cmd+N starts (or returns to) the draft. */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        newTask();
-        setView("chat");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [newTask]);
+  useSignalHandler("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
+      e.preventDefault();
+      newTask();
+      setView("chat");
+    }
+  });
 
   const sidebarProps = {
     sessions,
@@ -195,7 +191,7 @@ function ChatShell() {
     onOpenApps: () => setView("apps"),
     onOpenPage: (page: PlaceholderPage) => setView(page),
     page: view,
-    width: sidebarWidth,
+    width: effectiveSidebarWidth,
     collapsed: sidebarCollapsed,
     dragging: sidebarDragging,
     onWidth: setSidebarWidth,
@@ -226,7 +222,7 @@ function ChatShell() {
       data-settings-closing={settingsClosing || undefined}
       data-just-closed={settingsJustClosed || undefined}
       data-sidebar={sidebarCollapsed ? "collapsed" : "open"}
-      data-sidebar-width={sidebarCollapsed ? 0 : Math.round(sidebarWidth)}
+      data-sidebar-width={sidebarCollapsed ? 0 : Math.round(effectiveSidebarWidth)}
       data-sidebar-view={prefs.view}
       data-streaming={streaming ? "true" : "false"}
       data-active-session={activeSession?.id ?? ""}
@@ -277,7 +273,7 @@ function ChatShell() {
         <SettingsSidebar
           activeId={settingsSection}
           onSelect={setSettingsSection}
-          width={sidebarWidth}
+          width={effectiveSidebarWidth}
           collapsed={sidebarCollapsed}
           closing={settingsClosing}
         />
@@ -307,18 +303,20 @@ function ChatShell() {
             />
           ) : (
             <main className="chat-main">
-              {isEmpty ? (
+              {isDraft ? (
                 <div className="chat-empty-region">
                   <EmptyState
                     composer={
                       <Composer
-                        value={composerValue}
+                        key="draft"
+                        initialValue={composerValue}
+                        apiRef={composerApi}
                         onChange={setComposerValue}
                         onSend={doSend}
                         onStop={stop}
                         streaming={streaming}
                         centered
-                        historyKey={activeSession?.id ?? "draft"}
+                        historyKey="draft"
                         sessions={sessionRefs}
                       />
                     }
@@ -337,7 +335,9 @@ function ChatShell() {
                     />
                     <div className="chat-footer">
                       <Composer
-                        value={composerValue}
+                        key={activeSession.id}
+                        initialValue={composerValue}
+                        apiRef={composerApi}
                         onChange={setComposerValue}
                         onSend={doSend}
                         onStop={stop}

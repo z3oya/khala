@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useSignalHandler } from "./state/documentSignals";
 
 export interface CtxItem {
   key: string;
@@ -41,20 +42,14 @@ export function ChatContextMenu({ x, y, items, onClose, openUp }: Props) {
     });
   }, [x, y, items, openUp]);
 
-  useEffect(() => {
-    const close = () => onClose();
-    const onKey = (e: KeyboardEvent) => {
+  useSignalHandler("mousedown", () => onClose());
+  useSignalHandler("wheel", () => onClose());
+  useSignalHandler(
+    "keydown",
+    (e) => {
       if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("wheel", close, { passive: true });
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("wheel", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+    },
+  );
 
   return (
     <div

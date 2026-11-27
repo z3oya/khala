@@ -1,6 +1,7 @@
-/* Presentational; keyboard nav and selectedIndex live in MentionPlugin. */
+/* Presentational; keyboard nav and selectedIndex live in MentionPlugin, which
+ * also drives scroll-into-view after keyboard steps. */
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { File, Folder, MessagesSquare, SquareSlash, WandSparkles } from "lucide-react";
 import type { MentionCategory, MentionItem } from "./mentionTypes";
 
@@ -35,14 +36,7 @@ export function MentionPanel({
   footer,
   onSelect,
 }: Props) {
-  const listRef = useRef<HTMLDivElement | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    const list = listRef.current;
-    const selected = list?.querySelector<HTMLElement>('[data-active="true"]');
-    selected?.scrollIntoView({ block: "nearest" });
-  }, [selectedIndex]);
 
   const activeIndex = hoveredIndex ?? selectedIndex;
 
@@ -50,7 +44,7 @@ export function MentionPanel({
     <div className="mention-panel" data-testid="chat-mention-panel" data-trigger={trigger}>
       <div className="mention-panel-header">{sectionTitle}</div>
       {items.length > 0 ? (
-        <div ref={listRef} className="mention-panel-list" role="listbox" aria-label={title}>
+        <div className="mention-panel-list" role="listbox" aria-label={title}>
           {items.map((item, index) => (
             <button
               key={item.id}

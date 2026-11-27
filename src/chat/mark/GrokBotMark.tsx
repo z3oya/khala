@@ -2,8 +2,12 @@
  * GrokBotMark — React wrapper (props surface aligned with the original hT).
  * The props → MarkHostProps mapping is kept in the pure function buildHostProps (testable without DOM).
  * color paints the engine body; ink (explicit engine color) wins over it.
+ *
+ * Props are MOUNT-TIME configuration; the canvas engine is imperative and
+ * receives no per-render sync. Changes after mount go through the handle
+ * (updateProps re-runs buildHostProps on the merged props).
  */
-import { useEffect, useId, useImperativeHandle, useMemo, useRef } from "react";
+import { useId, useImperativeHandle, useRef } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type {
   ColorId,
@@ -42,8 +46,6 @@ export interface GrokBotMarkProps {
   maxFrameRate?: number;
   isEmphasized?: boolean;
   isFollowingPointer?: boolean;
-  /** Any change triggers poke("spin", { turns: 2 }) (self-incrementing counter usage). */
-  spinSignal?: number;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -58,6 +60,8 @@ export interface MarkHandle {
   restart(): void;
   setExpression(f: FaceName, o?: { isThroughBlink?: boolean }): void;
   setPlaying(v: boolean): void;
+  /** Post-mount prop change: merges the patch and re-maps to engine props. */
+  updateProps(patch: Partial<GrokBotMarkProps>): void;
 }
 
 /** Fallback edge length when both sizePx/sizeCss are absent. */
@@ -107,34 +111,12 @@ export function GrokBotMark(props: GrokBotMarkProps) {
   const { ref } = props;
   // React useId contains ":" and similar characters, unsafe as an SVG gradient id prefix; strip them first.
   const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const hostProps = useMemo(
-    () => buildHostProps(props, instanceId),
-    [
-      instanceId,
-      props.shape,
-      props.preset,
-      props.color,
-      props.ink,
-      props.eyeColor,
-      props.state,
-      props.sizePx,
-      props.sizeCss,
-      props.isPaused,
-      props.maxFrameRate,
-      props.isEmphasized,
-      props.isFollowingPointer,
-      props.sourceId,
-    ],
-  );
-  const { setRef, host } = useMarkHost(hostProps);
+  const hostPropsRef = useRef<MarkHostProps | null>(null);
+  if (hostPropsRef.current === null) hostPropsRef.current = buildHostProps(props, instanceId);
+  const { setRef, host } = useMarkHost(hostPropsRef.current);
 
-  const prevSpin = useRef<number | undefined>(props.spinSignal);
-  useEffect(() => {
-    if (props.spinSignal !== prevSpin.current) {
-      prevSpin.current = props.spinSignal;
-      host.poke("spin", { turns: 2 });
-    }
-  }, [props.spinSignal, host]);
+  const propsRef = useRef(props);
+  propsRef.current = props;
 
   useImperativeHandle(
     ref,
@@ -146,8 +128,13 @@ export function GrokBotMark(props: GrokBotMarkProps) {
       restart: () => host.restart(),
       setExpression: (f, o) => host.setExpression(f, o),
       setPlaying: (v) => host.setPlaying(v),
+      updateProps: (patch) => {
+        const next = { ...propsRef.current, ...patch };
+        propsRef.current = next;
+        host.update(buildHostProps(next, instanceId));
+      },
     }),
-    [host],
+    [host, instanceId],
   );
 
   const sizeStyle: CSSProperties =

@@ -1,24 +1,35 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { ChatApp } from "./chat/ChatApp";
 import { AppStandalone } from "./chat/apps/AppStandalone";
 import { GreetDemo } from "./greet/GreetDemo";
+import { createRefcountedStore } from "./chat/state/createRefcountedStore";
+
+let hash = window.location.hash;
+
+function onHashChange() {
+  const next = window.location.hash;
+  if (next === hash) return;
+  hash = next;
+  store.emit();
+}
+
+const store = createRefcountedStore(
+  () => window.addEventListener("hashchange", onHashChange),
+  () => window.removeEventListener("hashchange", onHashChange),
+);
+
+const getHash = () => hash;
 
 export default function App() {
-  const [hash, setHash] = useState(() => window.location.hash);
+  const route = useSyncExternalStore(store.subscribe, getHash);
 
-  useEffect(() => {
-    const onHash = () => setHash(window.location.hash);
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-
-  const standaloneApp = hash.match(/^#\/app\/(.+)$/)?.[1];
+  const standaloneApp = route.match(/^#\/app\/(.+)$/)?.[1];
 
   return (
     <>
       {standaloneApp ? (
-        <AppStandalone appId={standaloneApp} />
-      ) : hash === "#/greet" ? (
+        <AppStandalone key={standaloneApp} appId={standaloneApp} />
+      ) : route === "#/greet" ? (
         <GreetDemo />
       ) : (
         <ChatApp />

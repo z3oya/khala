@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Brain, ChevronRight } from "lucide-react";
 import type { ThinkingBlock as ThinkingBlockModel } from "../types";
 import { useI18n } from "../i18n";
+import { useNow } from "../state/clockStore";
+import { useRenderAdjust } from "../../react/useRenderAdjust";
 
 interface Props {
   block: ThinkingBlockModel;
@@ -15,19 +17,12 @@ export function ThinkingBlockView({ block }: Props) {
   const { t } = useI18n();
   const live = block.durationMs === undefined;
   const [open, setOpen] = useState(live);
-  const [elapsed, setElapsed] = useState(
-    live ? Math.max(0, Date.now() - block.startedAtMs) : block.durationMs ?? 0,
-  );
+  useRenderAdjust(live, () => {
+    if (!live) setOpen(false);
+  });
 
-  useEffect(() => {
-    if (!live) {
-      setOpen(false);
-      setElapsed(block.durationMs ?? 0);
-      return;
-    }
-    const timer = window.setInterval(() => setElapsed(Date.now() - block.startedAtMs), 500);
-    return () => window.clearInterval(timer);
-  }, [live, block.durationMs, block.startedAtMs]);
+  const now = useNow(500, live);
+  const elapsed = live ? Math.max(0, now - block.startedAtMs) : block.durationMs ?? 0;
 
   return (
     <div

@@ -1,7 +1,7 @@
 /* Sample app: Swiss Railway Clock, mirrored from goose's built-in
  * goose_apps/clock.html — sweeping second hand, 12-o'clock pause. The
  * face keeps the clock's identity colors; window chrome stays khala. */
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 
 const HAND_COLOR = "#17171c"; // khala --ink, reads as black on the face
 const RED = "#d32f2f";
@@ -66,12 +66,10 @@ function drawSecondHand(ctx: CanvasRenderingContext2D, c: number, angle: number,
 }
 
 export function ClockApp() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+  const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
     let frame = 0;
     let lastSecond = -1;
@@ -115,7 +113,7 @@ export function ClockApp() {
 
   return (
     <div className="sa-root sa-clock" data-testid="chat-sample-app" data-sample="clock">
-      <canvas ref={canvasRef} width={300} height={300} data-testid="chat-sample-clock-canvas" />
+      <canvas ref={attachCanvas} width={300} height={300} data-testid="chat-sample-clock-canvas" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
-/* React binding: useSyncExternalStore over the session store + queue drain +
- * unmount cleanup; the return shape is the useMockChat hook API. */
-import { useEffect, useRef, useSyncExternalStore } from "react";
+/* React binding: useSyncExternalStore over the session store. */
+import { useRef, useSyncExternalStore } from "react";
+import { useLifecycle } from "../../react/useLifecycle";
 import { createActions, type SessionActions } from "./actions";
 import { createRunRegistry, SHOWCASE, type RunRegistry } from "./engine";
 import { createInitialState, createSessionStore, type SessionStore } from "./store";
@@ -23,21 +23,12 @@ export function useSessionStore() {
 
   const state = useSyncExternalStore(store.subscribe, store.getState);
 
-  useEffect(() => () => registry.cancelAll(), [registry]);
+  useLifecycle(() => () => registry.cancelAll());
 
   const session = activeSession(state);
   const streaming = isStreaming(state, session);
   const queued = queuedFor(state, session);
   const queuePaused = queuePausedFor(state, session);
-
-  /* Drain the SELECTED session's queue on each idle edge; stop pauses, send
-   * or the resume button un-pauses. */
-  useEffect(() => {
-    if (session === null || streaming || queuePaused || queued.length === 0) return;
-    const id = session.id;
-    store.dispatch({ type: "queue/shift", sessionId: id });
-    actions.send(queued[0]);
-  }, [streaming, queued, queuePaused, session, actions, store]);
 
   return {
     sessions: state.sessions,

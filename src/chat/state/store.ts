@@ -213,7 +213,14 @@ function reducer(state: SessionState, action: Action): SessionState {
       });
       const activeRuns = new Set(state.activeRuns);
       activeRuns.delete(action.sessionId);
-      return { ...state, sessions, activeRuns };
+      /* An abort halts the session's queue too — stop must not let the drain
+       * subscriber start the next message off this same edge. */
+      const prevQueue = state.queues[action.sessionId];
+      const queues =
+        action.outcome === "aborted" && prevQueue && !prevQueue.paused
+          ? { ...state.queues, [action.sessionId]: { ...prevQueue, paused: true } }
+          : state.queues;
+      return { ...state, sessions, activeRuns, queues };
     }
 
     case "block/append":

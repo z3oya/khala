@@ -46,6 +46,10 @@ export function MarkShowcaseApp() {
   const [isFollowingPointer, setFollowingPointer] = useState(true);
   const markRef = useRef<MarkHandle | null>(null);
 
+  const patchMark = (patch: Parameters<MarkHandle["updateProps"]>[0]) => {
+    markRef.current?.updateProps(patch);
+  };
+
   // "bubble" (wechat) is a sibling shape; the brand look (green body, white eyes)
   // comes from the preset unless a palette dot overrides the ink.
   const isWechat = shape === "bubble";
@@ -74,7 +78,11 @@ export function MarkShowcaseApp() {
           id="sa-mark-state"
           className="sa-input mark-showcase-select"
           value={state}
-          onChange={(e) => setState(e.target.value as MarkState)}
+          onChange={(e) => {
+            const next = e.target.value as MarkState;
+            setState(next);
+            patchMark({ state: next });
+          }}
         >
           {STATES.map((s) => (
             <option key={s} value={s}>{s}</option>
@@ -85,7 +93,11 @@ export function MarkShowcaseApp() {
           id="sa-mark-shape"
           className="sa-input mark-showcase-select"
           value={shape}
-          onChange={(e) => setShape(e.target.value as ShapeId)}
+          onChange={(e) => {
+            const next = e.target.value as ShapeId;
+            setShape(next);
+            patchMark({ shape: next, preset: next === "bubble" ? "wechat" : undefined });
+          }}
         >
           {SHAPE_GROUPS.map(({ group, shapes }) => (
             <optgroup key={group} label={group}>
@@ -116,27 +128,43 @@ export function MarkShowcaseApp() {
             title={c.label}
             aria-label={c.label}
             aria-pressed={color === c.id}
-            onClick={() => setColor(color === c.id ? null : c.id)}
+            onClick={() => {
+              const next = color === c.id ? null : c.id;
+              setColor(next);
+              patchMark({ color: next ?? undefined });
+            }}
           />
         ))}
         <button
           className={`sa-chip${isPaused ? " active" : ""}`}
           aria-pressed={isPaused}
-          onClick={() => setPaused(!isPaused)}
+          onClick={() => {
+            const next = !isPaused;
+            setPaused(next);
+            patchMark({ isPaused: next });
+          }}
         >
           暂停
         </button>
         <button
           className={`sa-chip${isEmphasized ? " active" : ""}`}
           aria-pressed={isEmphasized}
-          onClick={() => setEmphasized(!isEmphasized)}
+          onClick={() => {
+            const next = !isEmphasized;
+            setEmphasized(next);
+            patchMark({ isEmphasized: next });
+          }}
         >
           强调
         </button>
         <button
           className={`sa-chip${isFollowingPointer ? " active" : ""}`}
           aria-pressed={isFollowingPointer}
-          onClick={() => setFollowingPointer(!isFollowingPointer)}
+          onClick={() => {
+            const next = !isFollowingPointer;
+            setFollowingPointer(next);
+            patchMark({ isFollowingPointer: next });
+          }}
         >
           跟随光标
         </button>

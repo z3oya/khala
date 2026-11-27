@@ -1,12 +1,13 @@
 /* Task sidebar v4 (ZCodium project/task list): nav rows, view switcher,
  * three views, footer. Collapses stay mounted behind grid-rows + inert. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { AppWindow, Bot, Check, ListFilter, Plus, Puzzle, Search, Workflow } from "lucide-react";
 import type { CtxEvent, CtxItem } from "../ChatContextMenu";
 import { useI18n, type MsgKey } from "../i18n";
 import type { Draft, Project, Session, TaskGroup } from "../types";
 import { ChatContextMenu } from "../ChatContextMenu";
 import { useSidebarResize } from "../useSidebarResize";
+import { useSignalHandler } from "../state/documentSignals";
 import { GroupedView } from "./GroupedView";
 import { ProjectTree } from "./ProjectTree";
 import { TimelineView } from "./TimelineView";
@@ -96,26 +97,23 @@ export function TaskSidebar(props: Props) {
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement | null>(null);
   const startResize = useSidebarResize({ width, onWidth, onDragging });
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const mask = useScrollMask(scrollRef);
+  const { setRef: scrollSetRef, mask } = useScrollMask();
 
-  useEffect(() => {
-    if (!filterOpen) return;
-    const close = (e: MouseEvent) => {
+  useSignalHandler(
+    "mousedown",
+    (e) => {
       if (filterRef.current && !filterRef.current.contains(e.target as Node)) setFilterOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
+    },
+    filterOpen,
+  );
+  useSignalHandler("wheel", () => setFilterOpen(false), filterOpen);
+  useSignalHandler(
+    "keydown",
+    (e) => {
       if (e.key === "Escape") setFilterOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("wheel", close, { passive: true });
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("wheel", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [filterOpen]);
+    },
+    filterOpen,
+  );
 
   const openCtx = useCallback((e: CtxEvent, items: CtxItem[]) => {
     e.preventDefault();
@@ -125,6 +123,24 @@ export function TaskSidebar(props: Props) {
   const closeCtx = useCallback(() => setCtx(null), []);
 
   const live = useMemo(() => sessions.filter((s) => !s.archived), [sessions]);
+
+  const commitTaskOrder = useCallback(
+    (next: Record<string, string[]>) => {
+      if (live.length === 0) {
+        onPrefsChange({ taskOrder: next });
+        return;
+      }
+      const liveIds = new Set(live.map((s) => s.id));
+      const pruned: Record<string, string[]> = {};
+      for (const [scope, ids] of Object.entries(next)) {
+        const kept = [...new Set(ids.filter((id) => liveIds.has(id)))];
+        if (kept.length > 0) pruned[scope] = kept;
+      }
+      onPrefsChange({ taskOrder: pruned });
+    },
+    [live, onPrefsChange],
+  );
+
   const ops: TaskRowOps = useMemo(
     () => ({
       activeId,
@@ -259,16 +275,14 @@ export function TaskSidebar(props: Props) {
           </div>
         </div>
 
-        <div className="sb-scroll" ref={scrollRef} data-scroll-mask={mask} data-testid="task-scroll">
+        <div className="sb-scroll" ref={scrollSetRef} data-scroll-mask={mask} data-testid="task-scroll">
           {prefs.view === "projects" && (
             <ProjectTree
               sessions={live}
               projects={projects}
               expanded={prefs.expanded}
-              order={prefs.order}
-              onOrderChange={(order) => onPrefsChange({ order })}
               taskOrder={prefs.taskOrder}
-              onTaskOrderChange={(taskOrder) => onPrefsChange({ taskOrder })}
+              onTaskOrderChange={commitTaskOrder}
               collapsedZones={prefs.collapsedZones}
               onToggleZoneCollapsed={toggleZoneCollapsed}
               setExpanded={setExpanded}
@@ -321,6 +335,7 @@ export function TaskSidebar(props: Props) {
       )}
       {editorProject !== undefined && (
         <ProjectEditorDialog
+          key={editorProject?.id ?? "new"}
           project={editorProject ?? undefined}
           onSave={onSaveProject}
           onDelete={onDeleteProject}

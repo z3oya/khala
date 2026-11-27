@@ -1,7 +1,7 @@
 /* Copy/cut emit canonical markdown. */
 
-import { useEffect } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { useLifecycle } from "../../react/useLifecycle";
 import {
   $getSelection,
   $isRangeSelection,
@@ -58,6 +58,6 @@ export function registerPromptClipboard(editor: LexicalEditor): () => void {
 
 export function PromptClipboardPlugin() {
   const [editor] = useLexicalComposerContext();
-  useEffect(() => registerPromptClipboard(editor), [editor]);
+  useLifecycle(() => registerPromptClipboard(editor));
   return null;
 }

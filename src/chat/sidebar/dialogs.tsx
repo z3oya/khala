@@ -1,15 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n";
+import { useSignalHandler } from "../state/documentSignals";
 import type { Project, Session } from "../types";
 
 function Modal({ title, onClose, children, testid }: { title: string; onClose: () => void; children: ReactNode; testid: string }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useSignalHandler("keydown", (e) => {
+    if (e.key === "Escape") onClose();
+  });
   return (
     <div
       className="modal-overlay"
@@ -37,10 +34,9 @@ export function RenameDialog({
 }) {
   const { t } = useI18n();
   const [value, setValue] = useState(session.title);
-  const ref = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
+  const focusInput = useCallback((el: HTMLInputElement | null) => {
+    el?.focus();
+    el?.select();
   }, []);
   const submit = () => {
     if (!value.trim()) return;
@@ -50,7 +46,7 @@ export function RenameDialog({
   return (
     <Modal title={t("renameTaskTitle")} onClose={onClose} testid="task-rename-dialog">
       <input
-        ref={ref}
+        ref={focusInput}
         className="modal-input"
         data-testid="task-rename-input"
         value={value}
@@ -86,11 +82,13 @@ export function ProjectEditorDialog({
   const { t } = useI18n();
   const [value, setValue] = useState(project?.name ?? "");
   const [confirming, setConfirming] = useState(false);
-  const ref = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    ref.current?.focus();
-    if (project) ref.current?.select();
-  }, [project]);
+  const focusInput = useCallback(
+    (el: HTMLInputElement | null) => {
+      el?.focus();
+      if (project) el?.select();
+    },
+    [project],
+  );
   const submit = () => {
     if (!value.trim()) return;
     onSave(project ? { id: project.id, name: value } : { name: value });
@@ -99,7 +97,7 @@ export function ProjectEditorDialog({
   return (
     <Modal title={project ? t("editProject") : t("newProject")} onClose={onClose} testid="task-project-dialog">
       <input
-        ref={ref}
+        ref={focusInput}
         className="modal-input"
         data-testid="task-project-name"
         placeholder={t("projectNameLabel")}

@@ -1,9 +1,13 @@
 /**
  * useMarkHost — markHost lifecycle hook (React side).
- * Creates the host on first render; the ref callback handles attach/detach; update(props)
- * runs after every render (the host diffs per field via Object.is and skips unchanged fields).
+ * Creates the host on first render (props are mount-time configuration); the
+ * ref callback handles attach/detach, and a mount-scoped lifecycle guard
+ * detaches on unmount even if the ref cleanup was skipped. Post-mount prop
+ * changes go through the imperative handle (see GrokBotMark.updateProps) —
+ * the engine is command-driven, not props-synced per render.
  */
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { useLifecycle } from "../../react/useLifecycle";
 import type { MarkHost, MarkHostProps } from "./types";
 import { createMarkHost } from "./markHost";
 import type { MarkRenderer } from "./markHost";
@@ -31,16 +35,11 @@ export function useMarkHost(props: MarkHostProps, renderer?: MarkRenderer): UseM
     [host],
   );
 
-  useEffect(() => {
-    host.update(props);
-  });
-
-  useEffect(
+  useLifecycle(
     () => () => {
       detachRef.current?.();
       detachRef.current = null;
     },
-    [],
   );
 
   return { setRef, host };

@@ -1,11 +1,11 @@
 /* Sample app: mermaid playground over the extensions registry, using the
  * same provider as the chat markdown layer; a missing provider shows an
  * empty-state notice. */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useI18n, type Lang } from "../../i18n";
 import { useResolvedTheme } from "../../useTheme";
+import { useResource } from "../../extensions/renderCache";
 import { fencedRegistry } from "../../extensions/registry";
-import type { FencedBlockRenderer } from "../../extensions/types";
 
 const zh = {
   presets: "预设",
@@ -67,53 +67,32 @@ export function MermaidPlayground() {
   const t = DICTS[lang];
   const theme = useResolvedTheme();
   const ext = fencedRegistry.lookup("mermaid");
-  const [renderer, setRenderer] = useState<FencedBlockRenderer | null>(null);
   const [presetId, setPresetId] = useState("flow");
   const [code, setCode] = useState(PRESETS[0].code);
-  const [html, setHtml] = useState("");
-  const [err, setErr] = useState("");
 
-  useEffect(() => {
-    if (!ext) return;
-    let alive = true;
-    void ext
-      .load()
-      .then((r) => {
-        if (alive) setRenderer(r);
-      })
-      .catch(() => {
-        if (alive) setErr("load failed");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [ext]);
+  const { data: renderer, error: rendererError } = useResource(
+    ext ? `renderer\u0000${ext.id}` : null,
+    async () => {
+      if (!ext) throw new Error("unreachable");
+      try {
+        return await ext.load();
+      } catch {
+        throw new Error("load failed");
+      }
+    },
+  );
 
-  /* Debounced live render; stale results are dropped by sequence token. A
-   * parse failure keeps the last good diagram and reports the error inline. */
-  const seq = useRef(0);
-  useEffect(() => {
-    if (!renderer) return;
-    const my = ++seq.current;
-    const timer = window.setTimeout(() => {
-      void renderer
-        .render(code, { theme })
-        .then((res) => {
-          if (seq.current !== my) return;
-          if (res.kind === "html") {
-            setHtml(res.html);
-            setErr("");
-          } else {
-            setErr(res.message);
-          }
-        })
-        .catch((e: unknown) => {
-          if (seq.current !== my) return;
-          setErr(e instanceof Error ? e.message : "render failed");
-        });
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [renderer, code, theme]);
+  const { data: html, error: renderError } = useResource(
+    renderer ? `playground\u0000${theme}\u0000${code}` : null,
+    async () => {
+      const res = await renderer!.render(code, { theme });
+      if (res.kind !== "html") throw new Error(res.message);
+      return res.html;
+    },
+    300,
+  );
+
+  const err = rendererError ?? renderError ?? "";
 
   if (!ext) {
     return (

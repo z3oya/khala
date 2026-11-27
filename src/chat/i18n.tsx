@@ -1,5 +1,5 @@
 /* Minimal zh/en i18n: flat typed dictionaries, localStorage-persisted. */
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
 export type Lang = "zh" | "en";
 
@@ -445,6 +445,11 @@ export function detectLang(): Lang {
   return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
 }
 
+/** Boot-time document lang, called once before the React root mounts. */
+export function initDocumentLang(): void {
+  document.documentElement.lang = detectLang() === "zh" ? "zh-CN" : "en";
+}
+
 interface I18nValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
@@ -456,13 +461,11 @@ const I18nContext = createContext<I18nValue | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(detectLang);
   const setLang = useCallback((next: Lang) => {
-    setLangState(next);
+    document.documentElement.lang = next === "zh" ? "zh-CN" : "en";
     window.localStorage.setItem(STORAGE_KEY, next);
+    setLangState(next);
   }, []);
   const t = useCallback(<K extends MsgKey>(key: K): Dict[K] => DICTS[lang][key], [lang]);
-  useEffect(() => {
-    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  }, [lang]);
   return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>;
 }
 

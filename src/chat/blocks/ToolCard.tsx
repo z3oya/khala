@@ -1,5 +1,5 @@
 /* Tool-call card: running starts expanded, auto-collapses on completion. */
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Check,
   ChevronRight,
@@ -18,6 +18,7 @@ import {
 import { diffStats, type ToolCallBlock, type ToolDetail } from "../types";
 import { DiffView } from "./DiffView";
 import { useI18n } from "../i18n";
+import { useRenderAdjust } from "../../react/useRenderAdjust";
 
 const TOOL_ICONS = {
   bash: Terminal,
@@ -151,9 +152,9 @@ function renderDetail(detail: ToolDetail, t: ReturnType<typeof useI18n>["t"]): R
 export function ToolCardView({ block }: { block: ToolCallBlock }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(block.status === "running");
-  useEffect(() => {
+  useRenderAdjust(block.status, () => {
     if (block.status !== "running") setOpen(false);
-  }, [block.status]);
+  });
 
   const Icon = TOOL_ICONS[block.detail.tool];
   const stats =

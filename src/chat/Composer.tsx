@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { ArrowUp, FileText, Paperclip, Play, Square, X } from "lucide-react";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { useLifecycle } from "../react/useLifecycle";
 import {
   $createParagraphNode,
   $createTextNode,
@@ -35,13 +36,25 @@ import type { PromptInputTrigger } from "./mentions/promptInputTriggers";
 const HISTORY_KEY = "khala-composer-history";
 const HISTORY_MAX = 50;
 
+function loadHistory(key: string): string[] {
+  try {
+    const map = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "{}") as Record<string, string[]>;
+    return map[key] ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** Panels are detectable in the document, independent of Lexical command registration order. */
 const OPEN_PANEL_SELECTOR =
   '[data-testid="chat-mention-panel"], [data-testid="chat-context-menu"], [data-testid="chat-model-menu"]';
 
 interface Props {
-  value: string;
+  /** Seed content, read once at mount (the host remounts per session via key). */
+  initialValue: string;
   onChange: (value: string) => void;
+  /** Imperative surface for external writes (suggestions, build-in-chat). */
+  apiRef?: RefObject<ComposerApi | null>;
   onSend: () => void;
   onStop: () => void;
   streaming: boolean;
@@ -52,6 +65,15 @@ interface Props {
   onRemoveQueued?: (index: number) => void;
   queuePaused?: boolean;
   onResumeQueue?: () => void;
+}
+
+/** Host-side handle into the editor; populated after mount, null when the
+ * composer is not mounted. */
+export interface ComposerApi {
+  /** External write: rebuilds the editor content and syncs onChange. */
+  setText(text: string): void;
+  focus(): void;
+  insertTrigger(trigger: PromptInputTrigger): void;
 }
 
 /* Backfill revives inline tokens only ($skill, /command); link paths don't rebuild
@@ -107,17 +129,15 @@ function MarkdownSyncPlugin({
   const changeRef = useRef(onMarkdownChange);
   changeRef.current = onMarkdownChange;
 
-  useEffect(
-    () =>
-      editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
-        if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
-        let markdown = "";
-        editorState.read(() => {
-          markdown = $getPromptMarkdown();
-        });
-        changeRef.current(markdown);
-      }),
-    [editor],
+  useLifecycle(() =>
+    editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
+      if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
+      let markdown = "";
+      editorState.read(() => {
+        markdown = $getPromptMarkdown();
+      });
+      changeRef.current(markdown);
+    }),
   );
   return null;
 }
@@ -143,7 +163,7 @@ function ComposerKeyboardPlugin({
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
-  useEffect(() => {
+  useLifecycle(() => {
     const unregisterEnter = editor.registerCommand(
       KEY_ENTER_COMMAND,
       (event) => {
@@ -205,20 +225,19 @@ function ComposerKeyboardPlugin({
       unregisterUp();
       unregisterDown();
     };
-  }, [compositionEndedAtRef, editor]);
-
+  });
   return null;
 }
 
 /** Exposes the editor instance to the Composer host (backfill, trigger insert, focus). */
 function EditorHandlePlugin({ editorRef }: { editorRef: React.RefObject<LexicalEditor | null> }) {
   const [editor] = useLexicalComposerContext();
-  useEffect(() => {
+  useLifecycle(() => {
     editorRef.current = editor;
     return () => {
       editorRef.current = null;
     };
-  }, [editor, editorRef]);
+  });
   return null;
 }
 
@@ -228,8 +247,9 @@ function ComposerErrorBoundary({ children }: { children: React.ReactNode }) {
 }
 
 export function Composer({
-  value,
+  initialValue,
   onChange,
+  apiRef,
   onSend,
   onStop,
   streaming,
@@ -248,27 +268,14 @@ export function Composer({
   const compositionEndedAtRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [liveText, setLiveText] = useState(initialValue);
 
   /* ↑/↓ history browse index; -1 = not browsing. */
-  const historyRef = useRef<string[]>([]);
+  const historyRef = useRef<string[]>(loadHistory(historyKey));
   const historyDraftRef = useRef("");
   const [historyIndex, setHistoryIndex] = useState(-1);
   const historyIndexRef = useRef(historyIndex);
   historyIndexRef.current = historyIndex;
-
-  useEffect(() => {
-    let map: Record<string, string[]> = {};
-    try {
-      map = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "{}") as Record<string, string[]>;
-    } catch {
-      map = {};
-    }
-    historyRef.current = map[historyKey] ?? [];
-    historyDraftRef.current = "";
-    setHistoryIndex(-1);
-    /* Attachments belong to the pending input of the previous session. */
-    setAttachments([]);
-  }, [historyKey]);
 
   const recordHistory = useCallback(
     (text: string) => {
@@ -289,6 +296,24 @@ export function Composer({
     [historyKey],
   );
 
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  /** The one place that stamps the emission guard and rebuilds editor content. */
+  const writeEditor = useCallback((text: string) => {
+    lastEmittedMarkdownRef.current = text;
+    const editor = editorRef.current;
+    if (editor) replaceEditorText(editor, text);
+  }, []);
+
+  const applyExternalText = useCallback(
+    (text: string) => {
+      writeEditor(text);
+      onChangeRef.current(text);
+    },
+    [writeEditor],
+  );
+
   const browseHistory = useCallback(
     (dir: -1 | 1) => {
       const list = historyRef.current;
@@ -305,53 +330,46 @@ export function Composer({
         next = current + 1;
         if (next >= list.length) {
           setHistoryIndex(-1);
-          onChange(historyDraftRef.current);
+          applyExternalText(historyDraftRef.current);
           return;
         }
       }
       if (next < 0) {
         setHistoryIndex(-1);
-        onChange(historyDraftRef.current);
+        applyExternalText(historyDraftRef.current);
         return;
       }
       setHistoryIndex(next);
-      onChange(list[next]!);
+      applyExternalText(list[next]!);
     },
-    [onChange],
+    [applyExternalText],
   );
 
   const handleMarkdownChange = useCallback(
     (markdown: string) => {
+      setLiveText(markdown);
       if (markdown === lastEmittedMarkdownRef.current) return;
       lastEmittedMarkdownRef.current = markdown;
       if (historyIndexRef.current !== -1) setHistoryIndex(-1);
-      onChange(markdown);
+      onChangeRef.current(markdown);
     },
-    [onChange],
+    [],
   );
-
-  /* Parent → editor: rebuild only for external writes (history, suggestions, session switch). */
-  useEffect(() => {
-    if (value === lastEmittedMarkdownRef.current) return;
-    lastEmittedMarkdownRef.current = value;
-    const editor = editorRef.current;
-    if (!editor) return;
-    replaceEditorText(editor, value);
-  }, [value]);
 
   /* Streaming routes submit into the send queue (useMockChat.send). */
   const submit = useCallback(() => {
-    const text = (lastEmittedMarkdownRef.current ?? value).trim();
+    const text = (lastEmittedMarkdownRef.current ?? "").trim();
     if (text === "") return;
     recordHistory(text);
     setAttachments([]);
     onSend();
     // The post-send clear must not be undoable: Ctrl+Z would resurrect the sent text
     // into parent state and re-arm the send button.
+    writeEditor("");
     requestAnimationFrame(() => {
       editorRef.current?.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
     });
-  }, [onSend, recordHistory, value]);
+  }, [onSend, recordHistory, writeEditor]);
 
   const pickFiles = useCallback(() => {
     fileInputRef.current?.click();
@@ -387,6 +405,22 @@ export function Composer({
       editor.focus();
     });
   }, []);
+
+  /* Mount: seed content + host API. Child plugin registrations run first
+   * (children before parents in the passive flush), so editorRef is live. */
+  useLifecycle(() => {
+    if (initialValue !== "") writeEditor(initialValue);
+    if (apiRef) {
+      apiRef.current = {
+        setText: applyExternalText,
+        focus: () => editorRef.current?.focus(),
+        insertTrigger,
+      };
+    }
+    return () => {
+      if (apiRef) apiRef.current = null;
+    };
+  });
 
   const keyboardHandlers = useMemo<KeyboardHandlers>(
     () => ({
@@ -581,7 +615,7 @@ export function Composer({
               {t("sessionHint")}
             </button>
           </div>
-          {streaming && value.trim() === "" ? (
+          {streaming && liveText.trim() === "" ? (
             <button
               type="button"
               className="send-btn"
@@ -600,7 +634,7 @@ export function Composer({
               className="send-btn"
               data-testid="chat-send"
               onClick={submit}
-              disabled={value.trim() === ""}
+              disabled={liveText.trim() === ""}
               aria-label={streaming ? t("queueSend") : t("send")}
               title={streaming ? t("queueSend") : t("send")}
             >

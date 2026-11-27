@@ -1,5 +1,6 @@
 /* Projects view: pinned strip → project tree → unfiled tasks. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useLifecycle } from "../../react/useLifecycle";
 import {
   DndContext,
   DragOverlay,
@@ -23,9 +24,7 @@ import {
   compareTasks,
   dropPosOf,
   mergeScopeOrder,
-  orderedById,
   projectScope,
-  reconcileTaskOrder,
 } from "./ordering";
 
 /* Sensor options must stay module-level: inline objects rebuild activators
@@ -80,8 +79,6 @@ interface Props {
   sessions: Session[];
   projects: Project[];
   expanded: Record<string, boolean>;
-  order: string[];
-  onOrderChange: (order: string[]) => void;
   taskOrder: Record<string, string[]>;
   onTaskOrderChange: (next: Record<string, string[]>) => void;
   collapsedZones: string[];
@@ -120,14 +117,18 @@ function SortableTasks({
   const modifiers = useMemo(() => [clampToScope(getContainer)], [getContainer]);
   const [drag, setDrag] = useState<{ activeId: string; overId: string | null; width: number } | null>(null);
 
-  useEffect(() => {
-    if (!drag) return;
-    const prev = document.body.style.cursor;
+  /* Dragging holds the body cursor; the saved value restores on end/cancel. */
+  const cursorPrevRef = useRef<string | null>(null);
+  const grabCursor = () => {
+    cursorPrevRef.current = document.body.style.cursor;
     document.body.style.cursor = "grabbing";
-    return () => {
-      document.body.style.cursor = prev;
-    };
-  }, [drag?.activeId]);
+  };
+  const restoreCursor = () => {
+    if (cursorPrevRef.current === null) return;
+    document.body.style.cursor = cursorPrevRef.current;
+    cursorPrevRef.current = null;
+  };
+  useLifecycle(() => () => restoreCursor());
 
   const activeIdx = drag ? ordered.findIndex((s) => s.id === drag.activeId) : -1;
   const overIdx = drag?.overId ? ordered.findIndex((s) => s.id === drag.overId) : -1;
@@ -157,6 +158,7 @@ function SortableTasks({
         const width =
           containerRef.current?.querySelector(`.t-row[data-id="${String(active.id)}"]`)?.getBoundingClientRect()
             .width ?? 0;
+        grabCursor();
         setDrag({ activeId: String(active.id), overId: null, width });
       }}
       onDragOver={({ over }) => {
@@ -164,6 +166,7 @@ function SortableTasks({
       }}
       onDragEnd={({ active, over }) => {
         setDrag(null);
+        restoreCursor();
         if (!over) return;
         const activeId = String(active.id);
         const overId = String(over.id);
@@ -173,7 +176,10 @@ function SortableTasks({
         if (active.data.current?.scope !== scope || over.data.current?.scope !== scope) return;
         commit(activeId, overId);
       }}
-      onDragCancel={() => setDrag(null)}
+      onDragCancel={() => {
+        setDrag(null);
+        restoreCursor();
+      }}
     >
       <SortableContext items={ordered.map((s) => s.id)} strategy={verticalListSortingStrategy}>
         <div
@@ -211,8 +217,6 @@ export function ProjectTree({
   sessions,
   projects,
   expanded,
-  order,
-  onOrderChange,
   taskOrder,
   onTaskOrderChange,
   collapsedZones,
@@ -239,22 +243,10 @@ export function ProjectTree({
     return map;
   }, [sessions]);
 
-  const ordered = useMemo(() => {
-    const list = orderedById(projects, order);
-    return [...list.filter((p) => p.pinned), ...list.filter((p) => !p.pinned)];
-  }, [projects, order]);
-
-  useEffect(() => {
-    const want = projects.map((p) => p.id);
-    if (want.some((id) => !order.includes(id))) {
-      onOrderChange([...order.filter((id) => want.includes(id)), ...want.filter((id) => !order.includes(id))]);
-    }
-  }, [projects, order, onOrderChange]);
-
-  useEffect(() => {
-    const next = reconcileTaskOrder(taskOrder, sessions);
-    if (next) onTaskOrderChange(next);
-  }, [sessions, taskOrder, onTaskOrderChange]);
+  const ordered = useMemo(
+    () => [...projects.filter((p) => p.pinned), ...projects.filter((p) => !p.pinned)],
+    [projects],
+  );
 
   const commitScope = (scope: string, ids: string[]) =>
     onTaskOrderChange({ ...taskOrder, [scope]: ids });

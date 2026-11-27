@@ -4,7 +4,6 @@
 import {
   memo,
   useCallback,
-  useEffect,
   useRef,
   useState,
   type HTMLAttributes,
@@ -13,6 +12,7 @@ import {
 import { Archive, Check, Ellipsis, LoaderCircle, Pin } from "lucide-react";
 import type { CtxEvent, CtxItem } from "../ChatContextMenu";
 import { relTime, useI18n } from "../i18n";
+import { useLifecycle } from "../../react/useLifecycle";
 import type { Session } from "../types";
 
 export interface TaskRowOps {
@@ -71,12 +71,9 @@ export function TaskRow({
   const { t, lang } = useI18n();
   const [confirming, setConfirming] = useState(false);
   const timer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) window.clearTimeout(timer.current);
-    },
-    [],
-  );
+  useLifecycle(() => () => {
+    if (timer.current) window.clearTimeout(timer.current);
+  });
 
   const disarm = useCallback(() => {
     if (timer.current) window.clearTimeout(timer.current);

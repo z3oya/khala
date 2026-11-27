@@ -1,12 +1,12 @@
 /* Task sidebar prefs in localStorage("khala-task-sidebar-prefs"), cross-window synced. */
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { createRefcountedStore } from "../state/createRefcountedStore";
 
 export type SidebarView = "projects" | "grouped" | "timeline";
 
 export interface TaskSidebarPrefs {
   view: SidebarView;
   expanded: Record<string, boolean>;
-  order: string[];
   collapsedGroups: string[];
   /** Collapsible zone ids in the projects view: "pinned" | "projects" | "unfiled". */
   collapsedZones: string[];
@@ -19,7 +19,6 @@ const LEGACY_KEY = "khala-sidebar-prefs";
 const DEFAULTS: TaskSidebarPrefs = {
   view: "projects",
   expanded: {},
-  order: [],
   collapsedGroups: [],
   collapsedZones: [],
   taskOrder: {},
@@ -56,7 +55,6 @@ function read(): TaskSidebarPrefs {
     return {
       view: isView(p.view) ? p.view : "projects",
       expanded: p.expanded && typeof p.expanded === "object" ? p.expanded : {},
-      order: Array.isArray(p.order) ? p.order.filter((v): v is string => typeof v === "string") : [],
       collapsedGroups: Array.isArray(p.collapsedGroups)
         ? p.collapsedGroups.filter((v): v is string => typeof v === "string")
         : [],
@@ -70,76 +68,61 @@ function read(): TaskSidebarPrefs {
   }
 }
 
+let prefs = read();
+
+function onStorage(e: StorageEvent) {
+  if (e.key !== KEY) return;
+  prefs = read();
+  store.emit();
+}
+
+const store = createRefcountedStore(
+  () => window.addEventListener("storage", onStorage),
+  () => window.removeEventListener("storage", onStorage),
+);
+
+function getSnapshot(): TaskSidebarPrefs {
+  return prefs;
+}
+
+function update(patch: Partial<TaskSidebarPrefs>): void {
+  write({ ...prefs, ...patch });
+}
+
+function write(next: TaskSidebarPrefs): void {
+  prefs = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // storage full/blocked: keep in-memory prefs for the session
+  }
+  store.emit();
+}
+
+export function setSidebarView(view: SidebarView): void {
+  update({ view });
+}
+
+export function setSessionExpanded(projectId: string, open: boolean): void {
+  if (prefs.expanded[projectId] === open) return;
+  write({ ...prefs, expanded: { ...prefs.expanded, [projectId]: open } });
+}
+
+export function toggleGroupCollapsed(groupId: string): void {
+  const collapsed = prefs.collapsedGroups.includes(groupId)
+    ? prefs.collapsedGroups.filter((g) => g !== groupId)
+    : [...prefs.collapsedGroups, groupId];
+  write({ ...prefs, collapsedGroups: collapsed });
+}
+
+export function toggleZoneCollapsed(zone: string): void {
+  const collapsed = prefs.collapsedZones.includes(zone)
+    ? prefs.collapsedZones.filter((z) => z !== zone)
+    : [...prefs.collapsedZones, zone];
+  write({ ...prefs, collapsedZones: collapsed });
+}
+
 export function useTaskSidebarPrefs() {
-  const [prefs, setPrefs] = useState<TaskSidebarPrefs>(read);
-
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY) setPrefs(read());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  const update = useCallback((patch: Partial<TaskSidebarPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // storage full/blocked: keep in-memory prefs for the session
-      }
-      return next;
-    });
-  }, []);
-
-  const setView = useCallback((view: SidebarView) => update({ view }), [update]);
-
-  const setExpanded = useCallback(
-    (projectId: string, open: boolean) => {
-      setPrefs((prev) => {
-        if (prev.expanded[projectId] === open) return prev;
-        const next = { ...prev, expanded: { ...prev.expanded, [projectId]: open } };
-        try {
-          localStorage.setItem(KEY, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-    },
-    [],
-  );
-
-  const toggleGroupCollapsed = useCallback((groupId: string) => {
-    setPrefs((prev) => {
-      const collapsed = prev.collapsedGroups.includes(groupId)
-        ? prev.collapsedGroups.filter((g) => g !== groupId)
-        : [...prev.collapsedGroups, groupId];
-      const next = { ...prev, collapsedGroups: collapsed };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleZoneCollapsed = useCallback((zone: string) => {
-    setPrefs((prev) => {
-      const collapsed = prev.collapsedZones.includes(zone)
-        ? prev.collapsedZones.filter((z) => z !== zone)
-        : [...prev.collapsedZones, zone];
-      const next = { ...prev, collapsedZones: collapsed };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
-  return { prefs, update, setView, setExpanded, toggleGroupCollapsed, toggleZoneCollapsed };
+  useSyncExternalStore(store.subscribe, getSnapshot);
+  return { prefs, update, setView: setSidebarView, setExpanded: setSessionExpanded, toggleGroupCollapsed, toggleZoneCollapsed };
 }

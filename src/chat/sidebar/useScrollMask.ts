@@ -1,23 +1,37 @@
-/* Three-state data attribute for the 24px scroll fade mask; rAF-scheduled. */
-import { useEffect, useState, type RefObject } from "react";
+/* Four-state data attribute for the 24px scroll fade mask; rAF-scheduled. */
+import { useCallback, useRef, useSyncExternalStore } from "react";
 
 export type ScrollMask = "none" | "top" | "bottom" | "both";
 
-export function useScrollMask(ref: RefObject<HTMLDivElement | null>): ScrollMask {
-  const [mask, setMask] = useState<ScrollMask>("none");
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let raf = 0;
+function computeMask(el: HTMLElement): ScrollMask {
+  const scrollable = el.scrollHeight > el.clientHeight + 1;
+  const top = el.scrollTop > 1;
+  const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+  return !scrollable ? "none" : top && bottom ? "both" : top ? "top" : bottom ? "bottom" : "none";
+}
+
+class ScrollTracker {
+  private listeners = new Set<() => void>();
+  private raf = 0;
+  private mask: ScrollMask = "none";
+
+  subscribe = (notify: () => void): (() => void) => {
+    this.listeners.add(notify);
+    return () => this.listeners.delete(notify);
+  };
+
+  getSnapshot = (): ScrollMask => this.mask;
+
+  attach = (el: HTMLElement): (() => void) => {
     const update = () => {
-      raf = 0;
-      const scrollable = el.scrollHeight > el.clientHeight + 1;
-      const top = el.scrollTop > 1;
-      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
-      setMask(!scrollable ? "none" : top && bottom ? "both" : top ? "top" : bottom ? "bottom" : "none");
+      this.raf = 0;
+      const next = computeMask(el);
+      if (next === this.mask) return;
+      this.mask = next;
+      for (const listener of this.listeners) listener();
     };
     const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(update);
+      if (!this.raf) this.raf = requestAnimationFrame(update);
     };
     update();
     el.addEventListener("scroll", schedule, { passive: true });
@@ -27,8 +41,22 @@ export function useScrollMask(ref: RefObject<HTMLDivElement | null>): ScrollMask
     return () => {
       el.removeEventListener("scroll", schedule);
       ro.disconnect();
-      if (raf) cancelAnimationFrame(raf);
+      if (this.raf) cancelAnimationFrame(this.raf);
     };
-  }, [ref]);
-  return mask;
+  };
+}
+
+export function useScrollMask(): { setRef: (el: HTMLDivElement | null) => void; mask: ScrollMask } {
+  const trackerRef = useRef<ScrollTracker | null>(null);
+  if (trackerRef.current === null) trackerRef.current = new ScrollTracker();
+  const tracker = trackerRef.current;
+  const setRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) return;
+      return tracker.attach(el);
+    },
+    [tracker],
+  );
+  const mask = useSyncExternalStore(tracker.subscribe, tracker.getSnapshot);
+  return { setRef, mask };
 }

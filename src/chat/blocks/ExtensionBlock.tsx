@@ -1,12 +1,14 @@
 /*
- * Host component for fenced-block render extensions: debounced render,
- * stale-result discard, render/source toggle, copy, theme re-render. A
- * failed render falls back to the plain source view.
+ * Host component for fenced-block render extensions: debounced render via
+ * the shared render cache (stale results stay visible until the new one
+ * lands), render/source toggle, copy, theme re-render. A failed render
+ * falls back to the plain source view.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "../i18n";
 import { useResolvedTheme } from "../useTheme";
+import { useResource } from "../extensions/renderCache";
 import type { FencedBlockExtension } from "../extensions/types";
 
 const DEBOUNCE_MS = 250;
@@ -20,38 +22,18 @@ interface ExtensionBlockProps {
 export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
   const { t } = useI18n();
   const theme = useResolvedTheme();
-  const [html, setHtml] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const { data: html, error } = useResource(
+    `fenced\u0000${ext.id}\u0000${theme}\u0000${code}`,
+    async () => {
+      const renderer = await ext.load();
+      const result = await renderer.render(code, { theme });
+      if (result.kind !== "html") throw new Error(result.message);
+      return result.html;
+    },
+    DEBOUNCE_MS,
+  );
   const [view, setView] = useState<"render" | "source">("render");
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const renderer = await ext.load();
-          const result = await renderer.render(code, { theme });
-          if (cancelled) return;
-          if (result.kind === "html") {
-            setHtml(result.html);
-            setError("");
-          } else {
-            setHtml(null);
-            setError(result.message);
-          }
-        } catch (err) {
-          if (cancelled) return;
-          setHtml(null);
-          setError(err instanceof Error ? err.message : "");
-        }
-      })();
-    }, DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [ext, code, theme]);
 
   const copy = async () => {
     try {

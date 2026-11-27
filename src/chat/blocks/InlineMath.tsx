@@ -1,7 +1,7 @@
-/* Inline $...$ host. Keys stay stable while streaming, so the effect runs
- * once per formula; output inherits currentColor and renders one-shot. */
-import { useEffect, useState } from "react";
+/* Inline $...$ host. Keys stay stable while streaming, so each formula
+ * renders once via the shared render cache; output inherits currentColor. */
 import type { FencedBlockExtension } from "../extensions/types";
+import { useResource } from "../extensions/renderCache";
 import { renderTex } from "./mathRender";
 
 interface InlineMathProps {
@@ -10,18 +10,8 @@ interface InlineMathProps {
 }
 
 export function InlineMath({ ext, tex }: InlineMathProps) {
-  const [html, setHtml] = useState<string | null>(null);
+  const { data: html } = useResource(`inline\u0000${ext.id}\u0000${tex}`, () => renderTex(ext, tex, false));
 
-  useEffect(() => {
-    let cancelled = false;
-    void renderTex(ext, tex, false).then((h) => {
-      if (!cancelled && h !== null) setHtml(h);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [ext, tex]);
-
-  if (html === null) return <span>{`$${tex}$`}</span>;
+  if (html === undefined || html === null) return <span>{`$${tex}$`}</span>;
   return <span className="md-math-inline" dangerouslySetInnerHTML={{ __html: html }} />;
 }

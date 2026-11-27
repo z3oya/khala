@@ -1,8 +1,8 @@
 /* Theme setting in localStorage("khala-theme"), cross-window synced.
- * The resolved theme lives on <html data-theme> (single source of truth,
- * also set pre-mount by the inline guard in index.html), so CSS — not
- * React state — drives every window, including standalone app popups. */
-import { useCallback, useEffect, useState } from "react";
+ * The resolved theme lives on <html data-theme> (single source of truth, also set pre-mount by the inline guard in index.html), so CSS drives every window, including standalone app popups. */
+import { useSyncExternalStore } from "react";
+import { createRefcountedStore } from "./state/createRefcountedStore";
+import { createEpochGuard, type EpochGuard } from "./state/epochGuard";
 
 export type ThemeSetting = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
@@ -49,91 +49,104 @@ async function applyTheme(setting: ThemeSetting, resolved: ResolvedTheme) {
   }
 }
 
-export function useTheme() {
-  const [setting, setSettingState] = useState<ThemeSetting>(readSetting);
-  const [system, setSystem] = useState<ResolvedTheme>(systemTheme);
-  const resolved = setting === "system" ? system : setting;
-
-  useEffect(() => {
-    const onEcho = () => setSettingState(readSetting());
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) setSettingState(readSetting());
-    };
-    window.addEventListener(THEME_EVENT, onEcho);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(THEME_EVENT, onEcho);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia(DARK_QUERY);
-    const onChange = (e: MediaQueryListEvent) => setSystem(e.matches ? "dark" : "light");
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  /* Tauri: the OS theme event is authoritative; WebView2's media query can
-   * lag the actual switch. */
-  useEffect(() => {
-    if (!isTauri()) return;
-    let unlisten: (() => void) | undefined;
-    let disposed = false;
-    void (async () => {
-      try {
-        const { getCurrentWindow } = await import("@tauri-apps/api/window");
-        const off = await getCurrentWindow().onThemeChanged(({ payload }) => {
-          if (payload === "dark" || payload === "light") setSystem(payload);
-        });
-        if (disposed) off();
-        else unlisten = off;
-      } catch {
-        // event unavailable: matchMedia still covers it
-      }
-    })();
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, []);
-
-  useEffect(() => {
-    void applyTheme(setting, resolved);
-  }, [setting, resolved]);
-
-  const setSetting = useCallback((next: ThemeSetting) => {
-    setSettingState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-      // dispatch only after the write succeeds, else listeners re-read the stale value
-      window.dispatchEvent(new Event(THEME_EVENT));
-    } catch {
-      // storage full/blocked: keep the in-memory setting for the session
-    }
-  }, []);
-
-  return { setting, resolved, setSetting };
+interface ThemeSnapshot {
+  setting: ThemeSetting;
+  resolved: ResolvedTheme;
 }
 
-/* Resolved-theme hook for leaf consumers (ExtensionBlock, sample apps).
- * Reads <html data-theme> at mount, then follows attribute mutations — the
- * app's single theme source, shared with standalone app windows. */
+let setting = readSetting();
+let system = systemTheme();
+let snapshot: ThemeSnapshot = { setting, resolved: resolvedNow() };
+let nativeAttached = false;
+let mq: MediaQueryList | null = null;
+let tauriEpoch: EpochGuard | undefined;
+
+function resolvedNow(): ResolvedTheme {
+  return setting === "system" ? system : setting;
+}
+
+function onEcho() {
+  setting = readSetting();
+  emit();
+}
+
+function onStorage(e: StorageEvent) {
+  if (e.key === STORAGE_KEY) onEcho();
+}
+
+function onMq(e: MediaQueryListEvent) {
+  system = e.matches ? "dark" : "light";
+  emit();
+}
+
+/** Recompute, apply to the outside world, notify React readers. Skips
+ * no-op transitions so uSES snapshots stay reference-stable. */
+function emit() {
+  const resolved = resolvedNow();
+  if (resolved === snapshot.resolved && setting === snapshot.setting) return;
+  snapshot = { setting, resolved };
+  void applyTheme(setting, resolved);
+  store.emit();
+}
+
+function attachNative() {
+  if (nativeAttached) return;
+  nativeAttached = true;
+  window.addEventListener(THEME_EVENT, onEcho);
+  window.addEventListener("storage", onStorage);
+  mq = window.matchMedia(DARK_QUERY);
+  mq.addEventListener("change", onMq);
+  if (isTauri()) {
+    tauriEpoch = createEpochGuard();
+    const register = (async () => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      return getCurrentWindow().onThemeChanged(({ payload }) => {
+        if (payload === "dark" || payload === "light") {
+          system = payload;
+          emit();
+        }
+      });
+    })();
+    tauriEpoch.register(register);
+  }
+  void applyTheme(setting, resolvedNow());
+}
+
+function detachNative() {
+  if (!nativeAttached) return;
+  nativeAttached = false;
+  window.removeEventListener(THEME_EVENT, onEcho);
+  window.removeEventListener("storage", onStorage);
+  mq?.removeEventListener("change", onMq);
+  mq = null;
+  tauriEpoch?.cancel();
+  tauriEpoch = undefined;
+}
+
+function getSnapshot(): ThemeSnapshot {
+  return snapshot;
+}
+
+const store = createRefcountedStore(attachNative, detachNative);
+
+export function setThemeSetting(next: ThemeSetting): void {
+  setting = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+    // dispatch only after the write succeeds, else listeners re-read the stale value
+    window.dispatchEvent(new Event(THEME_EVENT));
+  } catch {
+    // storage full/blocked: keep the in-memory setting for the session
+  }
+  emit();
+}
+
+export function useTheme() {
+  const snap = useSyncExternalStore(store.subscribe, getSnapshot);
+  return { setting: snap.setting, resolved: snap.resolved, setSetting: setThemeSetting };
+}
+
+/** Resolved theme readout for leaf consumers. */
 export function useResolvedTheme(): ResolvedTheme {
-  const [theme, setTheme] = useState<ResolvedTheme>(() =>
-    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-  );
-
-  useEffect(() => {
-    const read = () =>
-      setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  return theme;
+  return useSyncExternalStore(store.subscribe, () => snapshot.resolved);
 }

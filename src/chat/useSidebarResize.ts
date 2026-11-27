@@ -7,6 +7,14 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 
 export const MIN_SIDEBAR_WIDTH = 320;
 
+export function maxSidebarWidth(viewportWidth: number): number {
+  return Math.max(MIN_SIDEBAR_WIDTH, Math.floor(viewportWidth / 2));
+}
+
+export function clampSidebarWidth(width: number, viewportWidth: number): number {
+  return Math.min(Math.max(width, MIN_SIDEBAR_WIDTH), maxSidebarWidth(viewportWidth));
+}
+
 interface Options {
   width: number;
   onWidth: (width: number) => void;
@@ -27,11 +35,7 @@ export function useSidebarResize({ width, onWidth, onDragging }: Options) {
       document.body.style.cursor = "col-resize";
       document.body.style.userSelect = "none";
 
-      const clamp = (next: number) =>
-        Math.min(
-          Math.max(next, MIN_SIDEBAR_WIDTH),
-          Math.max(MIN_SIDEBAR_WIDTH, Math.floor(window.innerWidth / 2)),
-        );
+      const clamp = (next: number) => clampSidebarWidth(next, window.innerWidth);
       const onMove = (ev: globalThis.PointerEvent) => {
         onWidth(clamp(startWidth + (ev.clientX - startX)));
       };

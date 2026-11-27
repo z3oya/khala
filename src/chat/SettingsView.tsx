@@ -2,11 +2,11 @@
  * Settings nav occupies the sidebar slot (shared width/collapse state, no
  * resizer); panel renders in the main card. Raw values stay untranslated.
  */
-import { useEffect, useState, type ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { Archive, Cpu, Hand, Info, Keyboard, Palette, Shield, SlidersHorizontal } from "lucide-react";
-import { api, type InfoOut } from "../api/commands";
 import { transport } from "../lib/rpc";
 import { useGreet } from "../greet/useGreet";
+import { useAboutInfo } from "./state/aboutInfoStore";
 import { relTime, useI18n, type MsgKey, type StringKey } from "./i18n";
 import type { ThemeSetting } from "./useTheme";
 import type { Session } from "./types";
@@ -254,36 +254,11 @@ function GreetingPanel() {
 }
 
 /* Polls khala-server while mounted (About section only); offline honestly
- * reflects a backend-less mock run. Raw version/transport stay untranslated. */
-const ABOUT_POLL_MS = 4000;
+ * reflects a backend-less mock run. Polling lives in state/aboutInfoStore. */
 
 function AboutPanel() {
   const { t } = useI18n();
-  const [info, setInfo] = useState<InfoOut | null>(null);
-  const [rttMs, setRttMs] = useState<number | null>(null);
-  const [online, setOnline] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    const tick = async () => {
-      const started = performance.now();
-      try {
-        const next = await api.info();
-        if (!alive) return;
-        setInfo(next);
-        setRttMs(Math.round(performance.now() - started));
-        setOnline(true);
-      } catch {
-        if (alive) setOnline(false);
-      }
-    };
-    void tick();
-    const timer = window.setInterval(tick, ABOUT_POLL_MS);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, []);
+  const { info, rttMs, online } = useAboutInfo();
 
   const status = online === null ? "checking" : online ? "online" : "offline";
   return (

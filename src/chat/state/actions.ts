@@ -24,51 +24,72 @@ export interface SessionActions {
 }
 
 export function createActions(store: SessionStore, registry: RunRegistry): SessionActions {
-  return {
-    /** Sends during a live run queue. Order pinned: unpause before the run
-     * gate, or a paused queue can strand messages forever. */
-    send(raw) {
-      const text = raw.trim();
-      if (!text) return;
-      const st = store.getState();
-      if (st.selection.kind === "session") {
-        const id = st.selection.sessionId;
-        if (st.queues[id]?.paused) store.dispatch({ type: "queue/setPaused", sessionId: id, paused: false });
-        if (st.activeRuns.has(id)) {
-          store.dispatch({ type: "queue/push", sessionId: id, text });
-          return;
-        }
+  /* Queue drain: whenever a dispatch leaves the SELECTED session idle with queued, un-paused messages, start the next one. */
+  let draining = false;
+
+  const maybeDrain = () => {
+    if (draining) return;
+    const st = store.getState();
+    if (st.selection.kind !== "session") return;
+    const id = st.selection.sessionId;
+    if (st.activeRuns.has(id)) return;
+    const queue = st.queues[id];
+    if (!queue || queue.paused || queue.messages.length === 0) return;
+    draining = true;
+    try {
+      const next = queue.messages[0];
+      store.dispatch({ type: "queue/shift", sessionId: id });
+      send(next);
+    } finally {
+      draining = false;
+    }
+  };
+
+  const send = (raw: string): void => {
+    const text = raw.trim();
+    if (!text) return;
+    const st = store.getState();
+    if (st.selection.kind === "session") {
+      const id = st.selection.sessionId;
+      if (st.queues[id]?.paused) store.dispatch({ type: "queue/setPaused", sessionId: id, paused: false });
+      if (st.activeRuns.has(id)) {
+        store.dispatch({ type: "queue/push", sessionId: id, text });
+        return;
       }
+    }
 
-      const userMsg: ChatMessage = {
-        id: uid("m"),
-        role: "user",
-        atMs: Date.now(),
-        blocks: [{ kind: "text", id: uid("b"), markdown: text }],
-      };
-      const replyId = uid("m");
-      const replyMsg: ChatMessage = { id: replyId, role: "assistant", atMs: Date.now(), blocks: [], streaming: true };
+    const userMsg: ChatMessage = {
+      id: uid("m"),
+      role: "user",
+      atMs: Date.now(),
+      blocks: [{ kind: "text", id: uid("b"), markdown: text }],
+    };
+    const replyId = uid("m");
+    const replyMsg: ChatMessage = { id: replyId, role: "assistant", atMs: Date.now(), blocks: [], streaming: true };
 
-      let sessionId: string;
-      if (st.selection.kind === "draft") {
-        if (!st.draft) return;
-        sessionId = uid("s");
-        store.dispatch({ type: "session/commitDraft", sessionId, text, userMsg, replyMsg });
-      } else {
-        sessionId = st.selection.sessionId;
-        store.dispatch({ type: "run/start", sessionId, userMsg, replyMsg });
-      }
-      // Registry insert + script launch share the run-starting dispatch's tick.
-      startScript(store, registry, sessionId, replyId);
-    },
+    let sessionId: string;
+    if (st.selection.kind === "draft") {
+      if (!st.draft) return;
+      sessionId = uid("s");
+      store.dispatch({ type: "session/commitDraft", sessionId, text, userMsg, replyMsg });
+    } else {
+      sessionId = st.selection.sessionId;
+      store.dispatch({ type: "run/start", sessionId, userMsg, replyMsg });
+    }
+    // Registry insert + script launch share the run-starting dispatch's tick.
+    startScript(store, registry, sessionId, replyId);
+  };
 
+  const actions: SessionActions = {
+    send,
+    /** Cancel the run first so waiters unwind; the reducer then purges
+     * queue/runs and picks the fallback selection. */
     stop() {
       const st = store.getState();
       if (st.selection.kind !== "session") return;
       const id = st.selection.sessionId;
-      registry.cancel(id); // seed runs: registry miss, no-op
+      registry.cancel(id);
       store.dispatch({ type: "run/finish", sessionId: id, outcome: "aborted" });
-      store.dispatch({ type: "queue/setPaused", sessionId: id, paused: true });
     },
 
     removeQueued: (sessionId, index) => store.dispatch({ type: "queue/remove", sessionId, index }),
@@ -82,8 +103,6 @@ export function createActions(store: SessionStore, registry: RunRegistry): Sessi
 
     updateDraftText: (text) => store.dispatch({ type: "selection/patchDraft", text }),
 
-    /** Cancel the run first so waiters unwind; the reducer then purges
-     * queue/runs and picks the fallback selection. */
     deleteSession(id) {
       registry.cancel(id);
       store.dispatch({ type: "session/remove", id });
@@ -141,4 +160,7 @@ export function createActions(store: SessionStore, registry: RunRegistry): Sessi
       if (p) store.dispatch({ type: "project/save", project: { ...p, pinned: !p.pinned } });
     },
   };
+
+  store.subscribe(maybeDrain);
+  return actions;
 }
