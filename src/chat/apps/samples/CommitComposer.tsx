@@ -1,7 +1,8 @@
 /* Sample app: Conventional Commits composer. */
 import { useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { useI18n, type Lang } from "../../i18n";
+import type { Lang } from "../../i18n";
+import { useTranslation } from "react-i18next";
 
 const zh = {
   type: "类型",
@@ -30,7 +31,8 @@ const DICTS: Record<Lang, Dict> = { zh, en };
 const TYPES = ["feat", "fix", "docs", "refactor", "perf", "test", "build", "ci", "chore"] as const;
 
 export function CommitComposer() {
-  const { lang, t } = useI18n();
+  const { i18n, t } = useTranslation();
+  const lang = i18n.language as Lang;
   const d = DICTS[lang];
   const [type, setType] = useState<(typeof TYPES)[number]>("feat");
   const [scope, setScope] = useState("chat");
@@ -132,12 +134,12 @@ export function CommitComposer() {
           type="button"
           className="cbtn cbtn-ghost sa-copy"
           disabled={!canCopy}
-          aria-label={copied ? t("copied") : t("copy")}
+          aria-label={copied ? t("common.copied") : t("common.copy")}
           data-testid="chat-sample-commit-copy"
           onClick={copy}
         >
           {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? t("copied") : t("copy")}
+          {copied ? t("common.copied") : t("common.copy")}
         </button>
       </div>
       <pre className="sa-pre sa-mono" data-testid="chat-sample-commit-preview">

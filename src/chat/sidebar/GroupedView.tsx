@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ChevronDown, ChevronRight, SquarePen } from "lucide-react";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import type { Draft, GroupColor, Session, TaskGroup } from "../types";
 import type { TaskRowOps } from "./TaskRow";
 import { MemoTaskRow } from "./TaskRow";
@@ -28,7 +28,7 @@ interface Props {
 }
 
 function DraftRow({ onSelect }: { onSelect: () => void }) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   return (
     <div
       role="button"
@@ -46,13 +46,13 @@ function DraftRow({ onSelect }: { onSelect: () => void }) {
       <span className="t-slot" aria-hidden>
         <SquarePen size={12} />
       </span>
-      <span className="t-title t-draft-hint">{t("draftHint")}</span>
+      <span className="t-title t-draft-hint">{t("sidebar.draftHint")}</span>
     </div>
   );
 }
 
 export function GroupedView({ sessions, groups, draft, collapsedGroups, toggleGroupCollapsed, ops, onNewTask, onSelectDraft }: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
 
   const byGroup = useMemo(() => {
     const map = new Map<string, Session[]>();
@@ -105,7 +105,7 @@ export function GroupedView({ sessions, groups, draft, collapsedGroups, toggleGr
                 data-testid="task-group-new"
                 onClick={() => onNewTask(undefined, id)}
               >
-                {t("newInGroup")}
+                {t("sidebar.newInGroup")}
               </button>
             )}
           </div>
@@ -117,7 +117,7 @@ export function GroupedView({ sessions, groups, draft, collapsedGroups, toggleGr
   return (
     <>
       {groups.map((g) => section(g.id, g.name, g.color, byGroup.get(g.id) ?? [], draft?.groupId === g.id))}
-      {section("ungrouped", t("ungrouped"), null, ungrouped, draft !== null && !draft.groupId)}
+      {section("ungrouped", t("sidebar.ungrouped"), null, ungrouped, draft !== null && !draft.groupId)}
     </>
   );
 }

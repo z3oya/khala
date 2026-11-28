@@ -7,7 +7,8 @@ import { initialApps } from "./mockApps";
 import { loadImported, removeImported, saveImported, storedToApp } from "./appsStore";
 import { APP_MIN_SIZE, launchAppWindow } from "./appLauncher";
 import { ChatContextMenu, type CtxItem } from "../ChatContextMenu";
-import { relTime, useI18n } from "../i18n";
+import { relTime, type Lang } from "../i18n";
+import { useTranslation } from "react-i18next";
 
 const DEFAULT_SIZE = { width: 560, height: 420 };
 const WIN_MARGIN = 16;
@@ -17,7 +18,8 @@ interface Props {
 }
 
 export function AppsView({ onBuildInChat }: Props) {
-  const { lang, t } = useI18n();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   /* Built apps are static; imported ones come back from localStorage. */
   const [apps, setApps] = useState<KhalaApp[]>(() => [
     ...loadImported().map(storedToApp),
@@ -54,8 +56,8 @@ export function AppsView({ onBuildInChat }: Props) {
   };
 
   const cardCtx = (app: KhalaApp): CtxItem[] => [
-    { key: "open", label: t("open"), action: () => launch(app) },
-    { key: "delete", label: t("delete"), danger: true, action: () => removeApp(app.id) },
+    { key: "open", label: t("common.open"), action: () => launch(app) },
+    { key: "delete", label: t("common.delete"), danger: true, action: () => removeApp(app.id) },
   ];
 
   /* Child window first; the floating window is the popup-blocked fallback. */
@@ -149,12 +151,12 @@ export function AppsView({ onBuildInChat }: Props) {
             <button
               type="button"
               className="cbtn cbtn-ghost"
-              title={t("appsImportTitle")}
+              title={t("apps.importTitle")}
               data-testid="chat-app-import"
               onClick={() => fileRef.current?.click()}
             >
               <Upload size={14} />
-              {t("appsImport")}
+              {t("apps.importApp")}
             </button>
             <button
               type="button"
@@ -163,15 +165,15 @@ export function AppsView({ onBuildInChat }: Props) {
               onClick={onBuildInChat}
             >
               <MessageSquarePlus size={14} />
-              {t("appsBuildInChat")}
+              {t("apps.buildInChat")}
             </button>
           </div>
         </div>
 
         {apps.length === 0 ? (
           <div className="apps-empty" data-testid="chat-apps-empty">
-            <h3>{t("appsEmptyTitle")}</h3>
-            <p>{t("appsEmptyDesc")}</p>
+            <h3>{t("apps.emptyTitle")}</h3>
+            <p>{t("apps.emptyDesc")}</p>
             <button
               type="button"
               className="cbtn cbtn-ink"
@@ -179,7 +181,7 @@ export function AppsView({ onBuildInChat }: Props) {
               onClick={onBuildInChat}
             >
               <MessageSquarePlus size={14} />
-              {t("appsBuildInChat")}
+              {t("apps.buildInChat")}
             </button>
           </div>
         ) : (
@@ -206,7 +208,7 @@ export function AppsView({ onBuildInChat }: Props) {
                   {app.description && <p className="apps-card-desc">{app.description}</p>}
                   <div className="apps-card-meta">
                     <span className="apps-card-source">
-                      {app.source === "built" ? t("appsSourceBuilt") : t("appsSourceImported")}
+                      {app.source === "built" ? t("apps.sourceBuilt") : t("apps.sourceImported")}
                     </span>
                     <span className="apps-card-time">{relTime(app.updatedAtMs, lang)}</span>
                   </div>
@@ -219,7 +221,7 @@ export function AppsView({ onBuildInChat }: Props) {
                       onClick={() => launch(app)}
                     >
                       <Play size={13} />
-                      {t("appsLaunch")}
+                      {t("apps.launch")}
                     </button>
                   </div>
                 </div>
@@ -255,7 +257,7 @@ interface WindowProps {
 }
 
 function AppWindow({ app, pos, onStartDrag, onMoveDrag, onEndDrag, onClose }: WindowProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const Icon = app.icon;
   const size = app.size ?? DEFAULT_SIZE;
   const Sample = app.sample;
@@ -285,12 +287,12 @@ function AppWindow({ app, pos, onStartDrag, onMoveDrag, onEndDrag, onClose }: Wi
         </span>
         <span className="apps-win-name">{app.name}</span>
         <span className="apps-win-source">
-          {app.source === "built" ? t("appsSourceBuilt") : t("appsSourceImported")}
+          {app.source === "built" ? t("apps.sourceBuilt") : t("apps.sourceImported")}
         </span>
         <button
           type="button"
           className="icon-btn apps-win-close"
-          aria-label={t("appsClose")}
+          aria-label={t("apps.close")}
           data-testid="chat-app-close"
           onClick={onClose}
         >

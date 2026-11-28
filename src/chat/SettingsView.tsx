@@ -7,7 +7,16 @@ import { Archive, Cpu, Hand, Info, Keyboard, Palette, Shield, SlidersHorizontal 
 import { transport } from "../lib/rpc";
 import { useGreet } from "../greet/useGreet";
 import { useAboutInfo } from "./state/aboutInfoStore";
-import { relTime, useI18n, type MsgKey, type StringKey } from "./i18n";
+import {
+  relTime,
+  getLangSetting,
+  LOCALES,
+  setLangSetting,
+  type Lang,
+  type LangSetting,
+  type MsgKey,
+} from "./i18n";
+import { useTranslation } from "react-i18next";
 import { useCloseAction, type CloseActionSetting } from "./closeAction";
 import type { ThemeSetting } from "./useTheme";
 import type { Session } from "./types";
@@ -17,106 +26,100 @@ interface Section {
   labelKey: MsgKey;
   descKey: MsgKey;
   icon: ComponentType<{ size?: number }>;
-  /** Value spec: a dictionary key, or a raw untranslated string. */
-  rows: [MsgKey, { key: StringKey } | { raw: string }][];
+  rows: [MsgKey, { key: MsgKey; count?: number } | { raw: string }][];
 }
+
+const MOCK_RECORD_COUNT = 3;
 
 const SECTIONS: Section[] = [
   {
     id: "general",
-    labelKey: "stGeneral",
-    descKey: "stGeneralDesc",
+    labelKey: "settings.sections.general",
+    descKey: "settings.sections.generalDesc",
     icon: SlidersHorizontal,
     rows: [
-      ["rowDefaultView", { key: "valChat" }],
-      ["rowFontSize", { key: "valStandard" }],
+      ["settings.rows.defaultView", { key: "settings.values.chat" }],
+      ["settings.rows.fontSize", { key: "settings.values.standard" }],
     ],
   },
   {
     id: "models",
-    labelKey: "stModels",
-    descKey: "stModelsDesc",
+    labelKey: "settings.sections.models",
+    descKey: "settings.sections.modelsDesc",
     icon: Cpu,
     rows: [
-      ["rowDefaultModel", { raw: "GLM-5.3" }],
-      ["rowEffort", { key: "valHigh" }],
-      ["rowContextWindow", { raw: "200K" }],
+      ["settings.rows.defaultModel", { raw: "GLM-5.3" }],
+      ["settings.rows.effort", { key: "settings.values.high" }],
+      ["settings.rows.contextWindow", { raw: "200K" }],
     ],
   },
   {
     id: "appearance",
-    labelKey: "stAppearance",
-    descKey: "stAppearanceDesc",
+    labelKey: "settings.sections.appearance",
+    descKey: "settings.sections.appearanceDesc",
     icon: Palette,
     rows: [
-      ["rowSidebarWidth", { key: "valInherit" }],
-      ["rowMotion", { key: "valOn" }],
+      ["settings.rows.sidebarWidth", { key: "settings.values.inherit" }],
+      ["settings.rows.motion", { key: "settings.values.on" }],
     ],
   },
   {
     id: "permissions",
-    labelKey: "stPermissions",
-    descKey: "stPermissionsDesc",
+    labelKey: "settings.sections.permissions",
+    descKey: "settings.sections.permissionsDesc",
     icon: Shield,
     rows: [
-      ["rowPermMode", { key: "permModeAsk" }],
-      ["rowAlwaysAllowed", { key: "valRecords" }],
+      ["settings.rows.permMode", { key: "blocks.permModeAsk" }],
+      ["settings.rows.alwaysAllowed", { key: "settings.values.records", count: MOCK_RECORD_COUNT }],
     ],
   },
   {
     id: "shortcuts",
-    labelKey: "stShortcuts",
-    descKey: "stShortcutsDesc",
+    labelKey: "settings.sections.shortcuts",
+    descKey: "settings.sections.shortcutsDesc",
     icon: Keyboard,
     rows: [
-      ["rowSend", { raw: "Enter" }],
-      ["rowNewline", { raw: "Shift+Enter" }],
-      ["rowStop", { key: "valStopButton" }],
+      ["settings.rows.send", { raw: "Enter" }],
+      ["settings.rows.newline", { raw: "Shift+Enter" }],
+      ["settings.rows.stop", { key: "settings.values.stopButton" }],
     ],
   },
   {
     id: "greeting",
-    labelKey: "stGreeting",
-    descKey: "stGreetingDesc",
+    labelKey: "settings.sections.greeting",
+    descKey: "settings.sections.greetingDesc",
     icon: Hand,
     rows: [],
   },
   {
     id: "archive",
-    labelKey: "stArchive",
-    descKey: "stArchiveDesc",
+    labelKey: "settings.sections.archive",
+    descKey: "settings.sections.archiveDesc",
     icon: Archive,
     rows: [],
   },
   {
     id: "about",
-    labelKey: "stAbout",
-    descKey: "stAboutDesc",
+    labelKey: "settings.sections.about",
+    descKey: "settings.sections.aboutDesc",
     icon: Info,
     rows: [],
   },
 ];
 
-export const LANG_OPTIONS: { id: "zh" | "en"; label: string }[] = [
-  { id: "zh", label: "简体中文" },
-  { id: "en", label: "English" },
-];
-
 /** Deep-link whitelist for ChatApp's ?settings=<section>. */
 export const SETTINGS_SECTION_IDS: string[] = SECTIONS.map((s) => s.id);
 
-export const THEME_OPTIONS: { id: ThemeSetting; labelKey: "valLight" | "valDark" | "valSystem" }[] = [
-  { id: "light", labelKey: "valLight" },
-  { id: "dark", labelKey: "valDark" },
-  { id: "system", labelKey: "valSystem" },
+export const THEME_OPTIONS: { id: ThemeSetting; labelKey: "settings.values.light" | "settings.values.dark" | "settings.values.system" }[] = [
+  { id: "light", labelKey: "settings.values.light" },
+  { id: "dark", labelKey: "settings.values.dark" },
+  { id: "system", labelKey: "settings.values.system" },
 ];
 
-const CLOSE_ACTION_OPTIONS: { id: CloseActionSetting; labelKey: "closeActionTray" | "closeActionExit" }[] = [
-  { id: "tray", labelKey: "closeActionTray" },
-  { id: "exit", labelKey: "closeActionExit" },
+const CLOSE_ACTION_OPTIONS: { id: CloseActionSetting; labelKey: "settings.values.closeActionTray" | "settings.values.closeActionExit" }[] = [
+  { id: "tray", labelKey: "settings.values.closeActionTray" },
+  { id: "exit", labelKey: "settings.values.closeActionExit" },
 ];
-
-const MOCK_RECORD_COUNT = 3;
 
 interface NavProps {
   activeId: string;
@@ -127,7 +130,7 @@ interface NavProps {
 }
 
 export function SettingsSidebar({ activeId, onSelect, width, collapsed, closing }: NavProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
 
   return (
     <aside
@@ -138,7 +141,7 @@ export function SettingsSidebar({ activeId, onSelect, width, collapsed, closing 
     >
       <div className="chat-sidebar-inner" inert={closing ? true : undefined} aria-hidden={closing}>
         <div className="sb-dragzone" data-tauri-drag-region aria-hidden="true" />
-        <nav className="st-nav" aria-label={t("stNav")}>
+        <nav className="st-nav" aria-label={t("settings.nav")}>
           {SECTIONS.map((s, i) => {
             const Icon = s.icon;
             const isActive = s.id === activeId;
@@ -177,12 +180,13 @@ function ArchivePanel({
   onRestore: (id: string) => void;
   onDeleteForever: (id: string) => void;
 }) {
-  const { t, lang } = useI18n();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   if (archived.length === 0) {
     return (
       <div className="st-empty" data-testid="chat-settings-archive-empty">
-        {t("archivedEmpty")}
+        {t("sidebar.archivedEmpty")}
       </div>
     );
   }
@@ -195,7 +199,7 @@ function ArchivePanel({
           </span>
           <span className="t-meta">{relTime(s.updatedAtMs, lang)}</span>
           <button type="button" className="archived-act" data-testid="task-restore" onClick={() => onRestore(s.id)}>
-            {t("restore")}
+            {t("common.restore")}
           </button>
           <button
             type="button"
@@ -210,7 +214,7 @@ function ArchivePanel({
               setConfirmingId(s.id);
             }}
           >
-            {confirmingId === s.id ? t("clickAgainToDelete") : t("deleteForever")}
+            {confirmingId === s.id ? t("common.clickAgainToDelete") : t("sidebar.deleteForever")}
           </button>
         </div>
       ))}
@@ -220,20 +224,20 @@ function ArchivePanel({
 
 /* Rows read Rust-side state: the count is the backend's greet history length. */
 function GreetingPanel() {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const { greeting, history, error, busy, send } = useGreet();
 
   return (
     <div className="st-rows" data-testid="chat-settings-greet">
       <div className="st-row">
-        <span className="st-row-label">{t("rowGreetCount")}</span>
+        <span className="st-row-label">{t("settings.rows.greetCount")}</span>
         <span className="chip" data-testid="chat-settings-greet-count">
-          {t("greetTimes").replace("{n}", String(history.length))}
+          {t("settings.greetTimes", { count: history.length })}
         </span>
       </div>
       {greeting && !error && (
         <div className="st-row">
-          <span className="st-row-label">{t("rowLatestGreeting")}</span>
+          <span className="st-row-label">{t("settings.rows.latestGreeting")}</span>
           <span className="chip" data-testid="chat-settings-greet-result">
             {greeting}
           </span>
@@ -252,7 +256,7 @@ function GreetingPanel() {
           disabled={busy}
           onClick={() => void send("khala")}
         >
-          {t("greetSubmit")}
+          {t("settings.greetSubmit")}
         </button>
       </div>
     </div>
@@ -263,37 +267,37 @@ function GreetingPanel() {
  * reflects a backend-less mock run. Polling lives in state/aboutInfoStore. */
 
 function AboutPanel() {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const { info, rttMs, online } = useAboutInfo();
 
   const status = online === null ? "checking" : online ? "online" : "offline";
   return (
     <div className="st-rows" data-testid="chat-settings-about">
       <div className="st-row">
-        <span className="st-row-label">{t("rowStatus")}</span>
+        <span className="st-row-label">{t("settings.rows.status")}</span>
         <span
           className="chip"
           data-testid="chat-settings-about-status"
           data-state={status}
         >
           <span className={`st-dot st-dot-${status}`} />
-          {t(status === "online" ? "valOnline" : status === "offline" ? "valOffline" : "valChecking")}
+          {t(status === "online" ? "settings.values.online" : status === "offline" ? "settings.values.offline" : "settings.values.checking")}
         </span>
       </div>
       <div className="st-row">
-        <span className="st-row-label">{t("rowVersion")}</span>
+        <span className="st-row-label">{t("settings.rows.version")}</span>
         <span className="chip" data-testid="chat-settings-about-version">
           {info ? `v${info.version}(${info.gitHash})` : "v?"}
         </span>
       </div>
       <div className="st-row">
-        <span className="st-row-label">{t("rowTransport")}</span>
+        <span className="st-row-label">{t("settings.rows.transport")}</span>
         <span className="chip" data-testid="chat-settings-about-transport">
           {transport()}
         </span>
       </div>
       <div className="st-row">
-        <span className="st-row-label">{t("rowRtt")}</span>
+        <span className="st-row-label">{t("settings.rows.rtt")}</span>
         <span className="chip" data-testid="chat-settings-about-rtt">
           {online ? `${rttMs ?? "?"}ms` : "--"}
         </span>
@@ -317,9 +321,14 @@ export function SettingsPanel({
   onRestoreArchive: (id: string) => void;
   onDeleteArchive: (id: string) => void;
 }) {
-  const { lang, setLang, t } = useI18n();
+  const { t } = useTranslation();
+  const langSetting = getLangSetting();
   const [closeAction, setCloseAction] = useCloseAction();
   const active = SECTIONS.find((s) => s.id === activeId) ?? SECTIONS[0];
+  const langOptions: { id: LangSetting; label: string }[] = [
+    { id: "auto", label: t("settings.langAuto") },
+    ...LOCALES.map((l) => ({ id: l.id as LangSetting, label: l.nativeLabel })),
+  ];
 
   return (
     <main className="st-main" inert={closing ? true : undefined} aria-hidden={closing}>
@@ -335,18 +344,18 @@ export function SettingsPanel({
           {active.id === "general" && (
             <>
               <div className="st-row" data-testid="chat-settings-language-row">
-                <span className="st-row-label">{t("rowLanguage")}</span>
+                <span className="st-row-label">{t("settings.rows.language")}</span>
                 <span className="lang-options">
-                  {LANG_OPTIONS.map((opt) => (
+                  {langOptions.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      className={`lang-option${lang === opt.id ? " active" : ""}`}
+                      className={`lang-option${langSetting === opt.id ? " active" : ""}`}
                       data-testid="chat-settings-lang-option"
                       data-lang={opt.id}
-                      data-active={lang === opt.id}
-                      aria-pressed={lang === opt.id}
-                      onClick={() => setLang(opt.id)}
+                      data-active={langSetting === opt.id}
+                      aria-pressed={langSetting === opt.id}
+                      onClick={() => setLangSetting(opt.id)}
                     >
                       {opt.label}
                     </button>
@@ -354,7 +363,7 @@ export function SettingsPanel({
                 </span>
               </div>
               <div className="st-row" data-testid="chat-settings-close-action-row">
-                <span className="st-row-label">{t("rowCloseAction")}</span>
+                <span className="st-row-label">{t("settings.rows.closeAction")}</span>
                 <span className="lang-options">
                   {CLOSE_ACTION_OPTIONS.map((opt) => (
                     <button
@@ -376,7 +385,7 @@ export function SettingsPanel({
           )}
           {active.id === "appearance" && (
             <div className="st-row" data-testid="chat-settings-theme-row">
-              <span className="st-row-label">{t("rowTheme")}</span>
+              <span className="st-row-label">{t("settings.rows.theme")}</span>
               <span className="lang-options">
                 {THEME_OPTIONS.map((opt) => (
                   <button
@@ -399,7 +408,7 @@ export function SettingsPanel({
             <div key={k} className="st-row">
               <span className="st-row-label">{t(k)}</span>
               <span className="chip">
-                {"key" in v ? t(v.key).replace("{n}", String(MOCK_RECORD_COUNT)) : v.raw}
+                {"key" in v ? (v.count === undefined ? t(v.key) : t(v.key, { count: v.count })) : v.raw}
               </span>
             </div>
           ))}

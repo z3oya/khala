@@ -20,7 +20,7 @@ import {
   KEY_ESCAPE_COMMAND,
   type LexicalEditor,
 } from "lexical";
-import { useI18n } from "./i18n";
+import { useTranslation } from "react-i18next";
 import { MentionPlugin } from "./mentions/MentionPlugin";
 import { PromptClipboardPlugin } from "./mentions/PromptClipboardPlugin";
 import { $getPromptMarkdown } from "./mentions/promptSerialization";
@@ -261,7 +261,7 @@ export function Composer({
   queuePaused = false,
   onResumeQueue,
 }: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const editorRef = useRef<LexicalEditor | null>(null);
   /* One-way flow guard: latest editor-emitted markdown; a differing value = external write. */
   const lastEmittedMarkdownRef = useRef<string | null>(null);
@@ -450,10 +450,10 @@ export function Composer({
   const [panelContainer, setPanelContainer] = useState<HTMLDivElement | null>(null);
 
   const placeholder = streaming
-    ? t("composerPlaceholderStreaming")
+    ? t("composer.placeholderStreaming")
     : centered
-      ? t("composerPlaceholder")
-      : t("composerPlaceholderFollowUp");
+      ? t("composer.placeholder")
+      : t("composer.placeholderFollowUp");
 
   return (
     <div className={`composer-wrap${centered ? " centered" : ""}`}>
@@ -473,8 +473,8 @@ export function Composer({
                 className="queue-chip-x"
                 data-testid="chat-queue-remove"
                 data-index={i}
-                aria-label={t("queueRemove")}
-                title={t("queueRemove")}
+                aria-label={t("composer.queueRemove")}
+                title={t("composer.queueRemove")}
                 onClick={() => onRemoveQueued(i)}
               >
                 <X size={11} />
@@ -486,11 +486,11 @@ export function Composer({
               type="button"
               className="chip chip-btn queue-resume"
               data-testid="chat-queue-resume"
-              title={t("queueResume")}
+              title={t("composer.queueResume")}
               onClick={onResumeQueue}
             >
               <Play size={11} />
-              {t("queueResume")}
+              {t("composer.queueResume")}
             </button>
           )}
         </div>
@@ -522,8 +522,8 @@ export function Composer({
                   className="queue-chip-x"
                   data-testid="chat-attach-remove"
                   data-index={i}
-                  aria-label={t("attachRemove")}
-                  title={t("attachRemove")}
+                  aria-label={t("composer.attachRemove")}
+                  title={t("composer.attachRemove")}
                   onClick={() => removeAttachment(i)}
                 >
                   <X size={11} />
@@ -540,7 +540,7 @@ export function Composer({
                 <ContentEditable
                   className="composer-input"
                   data-testid="chat-input"
-                  aria-label={t("messageInput")}
+                  aria-label={t("composer.messageInput")}
                   aria-placeholder={placeholder}
                   placeholder={<div className="composer-placeholder">{placeholder}</div>}
                   onCompositionEnd={() => {
@@ -572,8 +572,8 @@ export function Composer({
               type="button"
               className="icon-btn"
               data-testid="chat-attach"
-              title={t("attachTitle")}
-              aria-label={t("attachTitle")}
+              title={t("composer.attachTitle")}
+              aria-label={t("composer.attachTitle")}
               onClick={pickFiles}
             >
               <Paperclip size={14} />
@@ -582,37 +582,37 @@ export function Composer({
               type="button"
               className="chip chip-btn"
               data-testid="chat-hint-slash"
-              title={t("slashHint")}
+              title={t("composer.slashHint")}
               onClick={() => insertTrigger("/")}
             >
-              {t("slashHint")}
+              {t("composer.slashHint")}
             </button>
             <button
               type="button"
               className="chip chip-btn"
               data-testid="chat-hint-skill"
-              title={t("skillHint")}
+              title={t("composer.skillHint")}
               onClick={() => insertTrigger("$")}
             >
-              {t("skillHint")}
+              {t("composer.skillHint")}
             </button>
             <button
               type="button"
               className="chip chip-btn"
               data-testid="chat-hint-mention"
-              title={t("mentionHint")}
+              title={t("composer.mentionHint")}
               onClick={() => insertTrigger("@")}
             >
-              {t("mentionHint")}
+              {t("composer.mentionHint")}
             </button>
             <button
               type="button"
               className="chip chip-btn"
               data-testid="chat-hint-session"
-              title={t("sessionHint")}
+              title={t("composer.sessionHint")}
               onClick={() => insertTrigger("#")}
             >
-              {t("sessionHint")}
+              {t("composer.sessionHint")}
             </button>
           </div>
           {streaming && liveText.trim() === "" ? (
@@ -621,8 +621,8 @@ export function Composer({
               className="send-btn"
               data-testid="chat-stop"
               onClick={onStop}
-              aria-label={t("stop")}
-              title={t("stop")}
+              aria-label={t("composer.stop")}
+              title={t("composer.stop")}
             >
               <span key="stop" className="send-icon">
                 <Square size={12} fill="currentColor" />
@@ -635,8 +635,8 @@ export function Composer({
               data-testid="chat-send"
               onClick={submit}
               disabled={liveText.trim() === ""}
-              aria-label={streaming ? t("queueSend") : t("send")}
-              title={streaming ? t("queueSend") : t("send")}
+              aria-label={streaming ? t("composer.queueSend") : t("composer.send")}
+              title={streaming ? t("composer.queueSend") : t("composer.send")}
             >
               <span key={streaming ? "queue" : "send"} className="send-icon">
                 <ArrowUp size={14} />

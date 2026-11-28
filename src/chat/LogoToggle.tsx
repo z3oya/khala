@@ -1,5 +1,5 @@
 import { Feather, PanelLeft } from "lucide-react";
-import { useI18n } from "./i18n";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   sidebarCollapsed: boolean;
@@ -7,8 +7,8 @@ interface Props {
 }
 
 export function LogoToggle({ sidebarCollapsed, onToggle }: Props) {
-  const { t } = useI18n();
-  const label = sidebarCollapsed ? t("expandSidebar") : t("collapseSidebar");
+  const { t } = useTranslation();
+  const label = sidebarCollapsed ? t("sidebar.expandSidebar") : t("sidebar.collapseSidebar");
   return (
     <button
       type="button"

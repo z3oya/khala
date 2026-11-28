@@ -18,6 +18,12 @@
         var t = dark ? "dark" : "light";
         document.documentElement.dataset.theme = t;
         document.documentElement.style.colorScheme = t;
+        /* Language FOUC guard: initI18n keeps <html lang> updated afterwards. */
+        var lang = localStorage.getItem("khala-lang") || "auto";
+        if (lang === "auto") {
+          lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+        }
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
       })();
     </script>
   </head>

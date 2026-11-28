@@ -25,8 +25,8 @@ export interface FencedBlockExtension {
   load(): Promise<FencedBlockRenderer>;
   /** Math claims: $$ blocks and inline $...$; first registration wins. */
   math?: { block?: boolean; inline?: boolean };
-  /** Host loading-string key; defaults to diagramLoading. */
-  loadingKey?: "diagramLoading" | "mathLoading";
+  /** Host loading-string key; defaults to the diagram loading string. */
+  loadingKey?: "blocks.diagramLoading" | "blocks.mathLoading";
 }
 
 export type FencedRenderResult =

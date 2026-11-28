@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
+import i18next from "i18next";
 
 interface Props {
   children: ReactNode;
@@ -25,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <main data-testid="error-boundary" role="alert" className="crash">
           <CircleAlert size={32} aria-hidden />
-          <h1>UI error</h1>
+          <h1>{i18next.t("common.uiError")}</h1>
           <pre>{this.state.error.message}</pre>
         </main>
       );

@@ -15,7 +15,8 @@ import {
   KEY_ESCAPE_COMMAND,
   KEY_TAB_COMMAND,
 } from "lexical";
-import { useI18n, type StringKey } from "../i18n";
+import { useTranslation } from "react-i18next";
+import { type MsgKey } from "../i18n";
 import { useLifecycle } from "../../react/useLifecycle";
 import { useRenderAdjust } from "../../react/useRenderAdjust";
 import { PROGRAMMATIC_UPDATE_TAG } from "./editorUpdateTags";
@@ -46,31 +47,31 @@ interface MentionPluginProps {
 /** Single routing table: trigger → category + panel strings. */
 const TRIGGER_INFO: Record<
   PromptInputTrigger,
-  { category: MentionCategory; titleKey: StringKey; emptyKey: StringKey; footerKey: StringKey }
+  { category: MentionCategory; titleKey: MsgKey; emptyKey: MsgKey; footerKey: MsgKey }
 > = {
   "@": {
     category: "files",
-    titleKey: "mentionFilesTitle",
-    emptyKey: "mentionFilesEmpty",
-    footerKey: "mentionFooterFiles",
+    titleKey: "mentions.filesTitle",
+    emptyKey: "mentions.filesEmpty",
+    footerKey: "mentions.footerFiles",
   },
   "/": {
     category: "commands",
-    titleKey: "mentionCommandsTitle",
-    emptyKey: "mentionCommandsEmpty",
-    footerKey: "mentionFooterCommands",
+    titleKey: "mentions.commandsTitle",
+    emptyKey: "mentions.commandsEmpty",
+    footerKey: "mentions.footerCommands",
   },
   $: {
     category: "skills",
-    titleKey: "mentionSkillsTitle",
-    emptyKey: "mentionSkillsEmpty",
-    footerKey: "mentionFooterSkills",
+    titleKey: "mentions.skillsTitle",
+    emptyKey: "mentions.skillsEmpty",
+    footerKey: "mentions.footerSkills",
   },
   "#": {
     category: "sessions",
-    titleKey: "mentionSessionsTitle",
-    emptyKey: "mentionSessionsEmpty",
-    footerKey: "mentionFooterSessions",
+    titleKey: "mentions.sessionsTitle",
+    emptyKey: "mentions.sessionsEmpty",
+    footerKey: "mentions.footerSessions",
   },
 };
 
@@ -105,14 +106,13 @@ function getCurrentTextNodeSelection() {
 
 export function MentionPlugin({ sessions, container }: MentionPluginProps) {
   const [editor] = useLexicalComposerContext();
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [activeTrigger, setActiveTrigger] = useState<ActivePromptInputTrigger | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const dismissedSignatureRef = useRef<string | null>(null);
 
-  const tStr = useCallback((key: StringKey) => t(key), [t]);
-  const commandItems = useMemo(() => buildCommandItems(tStr), [tStr]);
-  const skillItems = useMemo(() => buildSkillItems(tStr), [tStr]);
+  const commandItems = useMemo(() => buildCommandItems(t), [t]);
+  const skillItems = useMemo(() => buildSkillItems(t), [t]);
   const fileItems = useMemo(() => buildFileItems(), []);
   const sessionItems = useMemo(() => buildSessionItems(sessions), [sessions]);
 
@@ -388,11 +388,11 @@ export function MentionPlugin({ sessions, container }: MentionPluginProps) {
 
   return createPortal(
     <MentionPanel
-      title={t("mentionPanelTitle")}
+      title={t("mentions.panelTitle")}
       trigger={activeTrigger.trigger}
       sectionTitle={t(info.titleKey)}
       items={flatItems}
-      emptyText={hasActiveQuery ? t("mentionEmptyResults") : t(info.emptyKey)}
+      emptyText={hasActiveQuery ? t("mentions.emptyResults") : t(info.emptyKey)}
       selectedIndex={selectedIndex}
       hasQuery={hasActiveQuery}
       footer={

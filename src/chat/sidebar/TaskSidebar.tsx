@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AppWindow, Bot, Check, ListFilter, Plus, Puzzle, Search, Workflow } from "lucide-react";
 import type { CtxEvent, CtxItem } from "../ChatContextMenu";
-import { useI18n, type MsgKey } from "../i18n";
+import { useTranslation } from "react-i18next";
+import { type MsgKey } from "../i18n";
 import type { Draft, Project, Session, TaskGroup } from "../types";
 import { ChatContextMenu } from "../ChatContextMenu";
 import { useSidebarResize } from "../useSidebarResize";
@@ -51,13 +52,13 @@ interface Props {
 }
 
 const VIEWS: [SidebarView, MsgKey][] = [
-  ["projects", "viewByProject"],
-  ["grouped", "viewByGroup"],
-  ["timeline", "viewByUpdated"],
+  ["projects", "sidebar.viewByProject"],
+  ["grouped", "sidebar.viewByGroup"],
+  ["timeline", "sidebar.viewByUpdated"],
 ];
 
 export function TaskSidebar(props: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const {
     sessions,
     projects,
@@ -172,7 +173,7 @@ export function TaskSidebar(props: Props) {
         <nav className="sb-nav" data-testid="task-nav">
           <button type="button" className="sb-nav-new" data-testid="task-nav-new" onClick={() => onNewTask()}>
             <Plus size={18} />
-            <span className="sb-nav-new-label">{t("newTask")}</span>
+            <span className="sb-nav-new-label">{t("sidebar.newTask")}</span>
             <kbd className="sb-kbd" aria-hidden>
               Ctrl N
             </kbd>
@@ -182,11 +183,11 @@ export function TaskSidebar(props: Props) {
             className={`sb-nav-row${page === "automation" ? " active" : ""}`}
             data-testid="task-nav-automation"
             data-active={page === "automation" || undefined}
-            title={t("automation")}
+            title={t("common.automation")}
             onClick={() => onOpenPage("automation")}
           >
             <Workflow size={18} />
-            {t("automation")}
+            {t("common.automation")}
           </button>
           <button
             type="button"
@@ -196,43 +197,43 @@ export function TaskSidebar(props: Props) {
             onClick={onOpenApps}
           >
             <AppWindow size={18} />
-            {t("apps")}
+            {t("common.apps")}
           </button>
           <button
             type="button"
             className={`sb-nav-row${page === "plugins" ? " active" : ""}`}
             data-testid="task-nav-plugins"
             data-active={page === "plugins" || undefined}
-            title={t("plugins")}
+            title={t("common.plugins")}
             onClick={() => onOpenPage("plugins")}
           >
             <Puzzle size={18} />
-            {t("plugins")}
+            {t("common.plugins")}
           </button>
           <button
             type="button"
             className={`sb-nav-row${page === "assistant" ? " active" : ""}`}
             data-testid="task-nav-assistant"
             data-active={page === "assistant" || undefined}
-            title={t("assistant")}
+            title={t("common.assistant")}
             onClick={() => onOpenPage("assistant")}
           >
             <Bot size={18} />
-            {t("assistant")}
+            {t("common.assistant")}
           </button>
         </nav>
 
         <div className="sb-head">
           <span className="sb-head-title" data-testid="task-head-title">
-            {t("sessions")}
+            {t("sidebar.sessions")}
           </span>
           <div className="sb-head-actions">
             <button
               type="button"
               className="sb-icon-btn"
               data-testid="task-search"
-              title={t("searchTitle")}
-              aria-label={t("searchTitle")}
+              title={t("sidebar.searchTitle")}
+              aria-label={t("sidebar.searchTitle")}
             >
               <Search size={14} />
             </button>
@@ -241,8 +242,8 @@ export function TaskSidebar(props: Props) {
                 type="button"
                 className="sb-icon-btn"
                 data-testid="task-view-filter"
-                title={t("viewFilterTitle")}
-                aria-label={t("viewFilterTitle")}
+                title={t("sidebar.viewFilterTitle")}
+                aria-label={t("sidebar.viewFilterTitle")}
                 aria-haspopup="listbox"
                 aria-expanded={filterOpen}
                 onClick={() => setFilterOpen((o) => !o)}
@@ -318,7 +319,7 @@ export function TaskSidebar(props: Props) {
         data-testid="chat-sidebar-resizer"
         role="separator"
         aria-orientation="vertical"
-        aria-label={t("resizeSidebar")}
+        aria-label={t("sidebar.resizeSidebar")}
         onPointerDown={(e) => {
           if (!collapsed) startResize(e);
         }}

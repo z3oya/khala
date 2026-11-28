@@ -2,7 +2,8 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Feather, File, Folder, MessagesSquare, SquareSlash, WandSparkles } from "lucide-react";
 import type { PermissionDecision, Session } from "./types";
-import { localeOf, useI18n } from "./i18n";
+import { localeOf, type Lang } from "./i18n";
+import { useTranslation } from "react-i18next";
 import { Markdown } from "./blocks/Markdown";
 import { ThinkingBlockView } from "./blocks/ThinkingBlock";
 import { ToolCardView } from "./blocks/ToolCard";
@@ -68,7 +69,8 @@ function clock(ms: number, locale: string): string {
 }
 
 export function MessageList({ session, onResolvePermission }: Props) {
-  const { lang } = useI18n();
+  const { i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const sessionIdRef = useRef(session.id);

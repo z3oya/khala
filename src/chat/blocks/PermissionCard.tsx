@@ -1,7 +1,7 @@
 /* Inline permission request, never a modal. */
 import { ShieldAlert } from "lucide-react";
 import type { PermissionBlock, PermissionDecision } from "../types";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   block: PermissionBlock;
@@ -9,13 +9,13 @@ interface Props {
 }
 
 export function PermissionCard({ block, onResolve }: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const pending = block.decision === undefined;
   const decisionLabel = block.decision === undefined ? "" : (
     {
-      allowOnce: t("decidedAllowOnce"),
-      alwaysAllow: t("decidedAlwaysAllow"),
-      deny: t("decidedDeny"),
+      allowOnce: t("blocks.decidedAllowOnce"),
+      alwaysAllow: t("blocks.decidedAlwaysAllow"),
+      deny: t("blocks.decidedDeny"),
     } as const
   )[block.decision];
   return (
@@ -27,7 +27,7 @@ export function PermissionCard({ block, onResolve }: Props) {
       <div className="perm-head">
         <ShieldAlert size={14} className="perm-icon" />
         <span className="perm-title">
-          {block.toolName} {t("permissionSuffix")}
+          {block.toolName} {t("blocks.permissionSuffix")}
           {block.summary && <span className="perm-summary"> {block.summary}</span>}
         </span>
       </div>
@@ -40,7 +40,7 @@ export function PermissionCard({ block, onResolve }: Props) {
             data-testid="chat-permission-deny"
             onClick={() => onResolve("deny")}
           >
-            {t("deny")}
+            {t("blocks.deny")}
           </button>
           <button
             type="button"
@@ -48,7 +48,7 @@ export function PermissionCard({ block, onResolve }: Props) {
             data-testid="chat-permission-always"
             onClick={() => onResolve("alwaysAllow")}
           >
-            {t("alwaysAllow")}
+            {t("blocks.alwaysAllow")}
           </button>
           <button
             type="button"
@@ -56,7 +56,7 @@ export function PermissionCard({ block, onResolve }: Props) {
             data-testid="chat-permission-allow"
             onClick={() => onResolve("allowOnce")}
           >
-            {t("allowOnce")}
+            {t("blocks.allowOnce")}
           </button>
         </div>
       ) : (

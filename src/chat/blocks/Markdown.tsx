@@ -6,7 +6,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { fencedRegistry, resolveCodeRoute, resolveMathRoute } from "../extensions/registry";
 import { ExtensionBlock } from "./ExtensionBlock";
 import { InlineMath } from "./InlineMath";
@@ -61,7 +61,7 @@ function renderInline(text: string, keyBase: string): ReactNode[] {
 }
 
 function CodeBlock({ lang, code }: { lang: string; code: string }) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -81,10 +81,10 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
           className="md-code-copy"
           data-testid="chat-code-copy"
           onClick={() => void copy()}
-          aria-label={t("copyCodeAria")}
+          aria-label={t("blocks.copyCodeAria")}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
-          {copied ? t("copied") : t("copy")}
+          {copied ? t("common.copied") : t("common.copy")}
         </button>
       </div>
       <pre className="md-code-pre">

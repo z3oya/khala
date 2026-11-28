@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Bot, Puzzle, Settings, Workflow } from "lucide-react";
 import { useMockChat } from "./useMockChat";
-import { useI18n } from "./i18n";
+import { useTranslation } from "react-i18next";
 import { TaskSidebar } from "./sidebar/TaskSidebar";
 import { useTaskSidebarPrefs } from "./sidebar/useTaskSidebarPrefs";
 import { clampSidebarWidth } from "./useSidebarResize";
@@ -37,14 +37,14 @@ const DEFAULT_SIDEBAR_WIDTH = 396;
 const SETTINGS_EXIT_MS = 180;
 const CHAT_RETURN_MS = 240;
 
-const PLACEHOLDERS: Record<PlaceholderPage, { icon: typeof Workflow; key: "automation" | "plugins" | "assistant" }> = {
-  automation: { icon: Workflow, key: "automation" },
-  plugins: { icon: Puzzle, key: "plugins" },
-  assistant: { icon: Bot, key: "assistant" },
+const PLACEHOLDERS: Record<PlaceholderPage, { icon: typeof Workflow; key: "common.automation" | "common.plugins" | "common.assistant" }> = {
+  automation: { icon: Workflow, key: "common.automation" },
+  plugins: { icon: Puzzle, key: "common.plugins" },
+  assistant: { icon: Bot, key: "common.assistant" },
 };
 
 export function ChatApp() {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const {
     sessions,
     projects,
@@ -134,7 +134,7 @@ export function ChatApp() {
   };
   const buildInChat = () => {
     setView("chat");
-    applyComposerText(t("appsBuildPrompt"));
+    applyComposerText(t("apps.buildPrompt"));
   };
 
   /* Ctrl/Cmd+N starts (or returns to) the draft. */
@@ -190,13 +190,13 @@ export function ChatApp() {
 
   const headerTitle =
     view === "apps"
-      ? t("apps")
+      ? t("common.apps")
       : view === "settings"
-        ? t("stTitle")
+        ? t("settings.title")
         : placeholderPage
           ? t(PLACEHOLDERS[placeholderPage].key)
           : isDraft
-            ? t("newTask")
+            ? t("sidebar.newTask")
             : activeSession.title;
 
   return (
@@ -232,8 +232,8 @@ export function ChatApp() {
         data-testid="chat-settings"
         data-open={view === "settings" || undefined}
         data-spin={gearSpin ?? undefined}
-        title={view === "settings" ? t("backToWorkspace") : t("openSettings")}
-        aria-label={view === "settings" ? t("backToWorkspace") : t("openSettings")}
+        title={view === "settings" ? t("settings.back") : t("settings.title")}
+        aria-label={view === "settings" ? t("settings.back") : t("settings.title")}
         onClick={() => (view === "settings" ? closeSettings() : openSettings())}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -348,7 +348,7 @@ export function ChatApp() {
       </div>
 
       <span className="visually-hidden" role="status" data-testid="chat-status">
-        {streaming ? t("generating") : ""}
+        {streaming ? t("common.generating") : ""}
       </span>
     </div>
   );

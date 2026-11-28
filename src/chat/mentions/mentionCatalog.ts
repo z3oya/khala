@@ -1,6 +1,7 @@
 /* Mock catalogs; swapping in a real filesystem/CLI provider only touches this file. */
 
-import type { StringKey } from "../i18n";
+import type { TFunction } from "i18next";
+import type { MsgKey } from "../i18n";
 import { buildMentionMarkdown } from "./mentionMarkdown";
 import type { MentionItem } from "./mentionTypes";
 
@@ -11,33 +12,33 @@ export interface SessionRef {
 
 interface CatalogEntry {
   value: string;
-  descKey: StringKey;
+  descKey: MsgKey;
   /** Both zh and en aliases — scoring is a per-character subsequence match. */
   keywords: string[];
 }
 
 const COMMAND_CATALOG: CatalogEntry[] = [
-  { value: "init", descKey: "cmdInitDesc", keywords: ["初始化", "项目", "analyze", "project"] },
-  { value: "goal", descKey: "cmdGoalDesc", keywords: ["目标", "会话目标", "objective", "target"] },
+  { value: "init", descKey: "mentions.cmd.initDesc", keywords: ["初始化", "项目", "analyze", "project"] },
+  { value: "goal", descKey: "mentions.cmd.goalDesc", keywords: ["目标", "会话目标", "objective", "target"] },
   {
     value: "compact",
-    descKey: "cmdCompactDesc",
+    descKey: "mentions.cmd.compactDesc",
     keywords: ["压缩", "上下文", "历史", "history", "summarize"],
   },
-  { value: "clear", descKey: "cmdClearDesc", keywords: ["清空", "重置", "reset", "clean"] },
-  { value: "help", descKey: "cmdHelpDesc", keywords: ["帮助", "说明", "usage", "manual"] },
+  { value: "clear", descKey: "mentions.cmd.clearDesc", keywords: ["清空", "重置", "reset", "clean"] },
+  { value: "help", descKey: "mentions.cmd.helpDesc", keywords: ["帮助", "说明", "usage", "manual"] },
 ];
 
 const SKILL_CATALOG: CatalogEntry[] = [
   {
     value: "browser",
-    descKey: "skillBrowserDesc",
+    descKey: "mentions.skill.browserDesc",
     keywords: ["浏览器", "网页", "自动化", "web", "automation", "navigate"],
   },
-  { value: "docx", descKey: "skillDocxDesc", keywords: ["文档", "word", "word 文档", "doc"] },
-  { value: "pdf", descKey: "skillPdfDesc", keywords: ["pdf 文档", "便携文档"] },
-  { value: "pptx", descKey: "skillPptxDesc", keywords: ["演示", "幻灯片", "slides", "deck"] },
-  { value: "xlsx", descKey: "skillXlsxDesc", keywords: ["表格", "电子表格", "excel", "sheet"] },
+  { value: "docx", descKey: "mentions.skill.docxDesc", keywords: ["文档", "word", "word 文档", "doc"] },
+  { value: "pdf", descKey: "mentions.skill.pdfDesc", keywords: ["pdf 文档", "便携文档"] },
+  { value: "pptx", descKey: "mentions.skill.pptxDesc", keywords: ["演示", "幻灯片", "slides", "deck"] },
+  { value: "xlsx", descKey: "mentions.skill.xlsxDesc", keywords: ["表格", "电子表格", "excel", "sheet"] },
 ];
 
 const FILE_CATALOG: Array<{ relativePath: string; kind: "file" | "directory" }> = [
@@ -59,7 +60,7 @@ function baseName(relativePath: string): string {
   return parts[parts.length - 1] ?? trimmed;
 }
 
-export function buildCommandItems(t: (key: StringKey) => string): MentionItem[] {
+export function buildCommandItems(t: TFunction): MentionItem[] {
   return COMMAND_CATALOG.map((entry) => ({
     id: `command:${entry.value}`,
     category: "commands" as const,
@@ -75,7 +76,7 @@ export function buildCommandItems(t: (key: StringKey) => string): MentionItem[] 
   }));
 }
 
-export function buildSkillItems(t: (key: StringKey) => string): MentionItem[] {
+export function buildSkillItems(t: TFunction): MentionItem[] {
   return SKILL_CATALOG.map((entry) => {
     const path = `./skills/${entry.value}/SKILL.md`;
     return {

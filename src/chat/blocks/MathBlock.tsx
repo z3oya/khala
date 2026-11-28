@@ -1,7 +1,7 @@
 /* $$ block host: centered display math without code chrome. Bad TeX renders
  * as the library's own red echo; the error path covers load/exception
  * failures only. */
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import type { FencedBlockExtension } from "../extensions/types";
 import { useResource } from "../extensions/renderCache";
 import { renderTex } from "./mathRender";
@@ -12,13 +12,13 @@ interface MathBlockProps {
 }
 
 export function MathBlock({ ext, tex }: MathBlockProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const { data: html } = useResource(`block\u0000${ext.id}\u0000${tex}`, () => renderTex(ext, tex, true));
 
   if (html === null) {
     return (
       <div>
-        <p className="md-diagram-err">{t("mathError")}</p>
+        <p className="md-diagram-err">{t("blocks.mathError")}</p>
         <pre className="md-math-src">
           <code>{tex}</code>
         </pre>
@@ -28,7 +28,7 @@ export function MathBlock({ ext, tex }: MathBlockProps) {
   if (html === undefined) {
     return (
       <div className="md-math">
-        <span className="md-diagram-note">{t("mathLoading")}</span>
+        <span className="md-diagram-note">{t("blocks.mathLoading")}</span>
       </div>
     );
   }

@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Folder, FolderPlus, Monitor, Plus, X } from "lucide-react";
 import { pickDirectory } from "../../api/commands";
 import { pathLeaf } from "../../lib/path";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { useSignalHandler } from "../state/documentSignals";
 import type { Project, Session } from "../types";
 
@@ -53,7 +53,7 @@ export function RenameDialog({
   onSubmit: (title: string) => void;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [value, setValue] = useState(session.title);
   const focusInput = useCallback((el: HTMLInputElement | null) => {
     el?.focus();
@@ -65,7 +65,7 @@ export function RenameDialog({
     onClose();
   };
   return (
-    <Modal title={t("renameTaskTitle")} onClose={onClose} testid="task-rename-dialog">
+    <Modal title={t("sidebar.renameTaskTitle")} onClose={onClose} testid="task-rename-dialog">
       <input
         ref={focusInput}
         className="modal-input"
@@ -75,14 +75,14 @@ export function RenameDialog({
         onKeyDown={(e) => {
           if (e.key === "Enter") submit();
         }}
-        aria-label={t("renameTaskTitle")}
+        aria-label={t("sidebar.renameTaskTitle")}
       />
       <div className="modal-actions">
         <button type="button" className="cbtn cbtn-ghost" data-testid="task-rename-cancel" onClick={onClose}>
-          {t("cancel")}
+          {t("common.cancel")}
         </button>
         <button type="button" className="cbtn cbtn-ink" data-testid="task-rename-submit" onClick={submit}>
-          {t("save")}
+          {t("common.save")}
         </button>
       </div>
     </Modal>
@@ -90,7 +90,7 @@ export function RenameDialog({
 }
 
 function DeviceField() {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const focusLocal = useCallback((el: HTMLButtonElement | null) => {
@@ -102,7 +102,7 @@ function DeviceField() {
   };
   return (
     <div className="modal-field">
-      <span className="modal-label">{t("projectDevice")}</span>
+      <span className="modal-label">{t("sidebar.projectDevice")}</span>
       <div
         className="modal-select-wrap"
         onKeyDown={(e) => {
@@ -122,10 +122,10 @@ function DeviceField() {
           onClick={() => setOpen((v) => !v)}
         >
           <Monitor className="ms-icon" />
-          <span className="ms-name">{t("projectThisComputer")}</span>
+          <span className="ms-name">{t("sidebar.projectThisComputer")}</span>
           <span className="ms-status" data-testid="task-project-device-status" data-status="online">
             <span className="ms-dot" />
-            {t("projectDeviceOnline")}
+            {t("sidebar.projectDeviceOnline")}
           </span>
           <ChevronDown className="ms-chevron" />
         </button>
@@ -143,11 +143,11 @@ function DeviceField() {
                 onClick={close}
               >
                 <Monitor className="ms-icon" />
-                <span className="ms-name">{t("projectThisComputer")}</span>
+                <span className="ms-name">{t("sidebar.projectThisComputer")}</span>
                 <Check className="ms-check" />
               </button>
               <div className="modal-menu-sep" />
-              <span className="modal-menu-item-wrap" title={t("comingSoon")}>
+              <span className="modal-menu-item-wrap" title={t("common.comingSoon")}>
                 <button
                   type="button"
                   className="modal-menu-item"
@@ -155,7 +155,7 @@ function DeviceField() {
                   disabled
                 >
                   <Plus className="ms-icon" />
-                  <span className="ms-name">{t("projectAddRemoteDevice")}</span>
+                  <span className="ms-name">{t("sidebar.projectAddRemoteDevice")}</span>
                 </button>
               </span>
             </div>
@@ -177,7 +177,7 @@ export function ProjectEditorDialog({
   onDelete: (id: string) => void;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [name, setName] = useState(project?.name ?? "");
   const [path, setPath] = useState(project?.path ?? "");
   const [confirming, setConfirming] = useState(false);
@@ -194,7 +194,7 @@ export function ProjectEditorDialog({
     el?.focus();
   }, []);
   const browse = async () => {
-    const picked = await pickDirectory(t("projectBrowse"));
+    const picked = await pickDirectory(t("sidebar.projectBrowse"));
     if (picked.kind === "picked") {
       setPath(picked.path);
       return;
@@ -217,35 +217,35 @@ export function ProjectEditorDialog({
     onClose();
   };
   return (
-    <Modal title={project ? t("editProject") : t("newProject")} onClose={onClose} testid="task-project-dialog" wide>
+    <Modal title={project ? t("sidebar.editProject") : t("sidebar.newProject")} onClose={onClose} testid="task-project-dialog" wide>
       <div className="modal-field">
         <label className="modal-label" htmlFor="task-project-name-input">
-          {t("projectNameLabel")}
+          {t("sidebar.projectNameLabel")}
         </label>
         <input
           ref={focusInput}
           id="task-project-name-input"
           className="modal-input"
           data-testid="task-project-name"
-          placeholder={path.trim() ? pathLeaf(path.trim()) : t("projectNamePlaceholder")}
+          placeholder={path.trim() ? pathLeaf(path.trim()) : t("sidebar.projectNamePlaceholder")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}
-          aria-label={t("projectNameLabel")}
+          aria-label={t("sidebar.projectNameLabel")}
         />
       </div>
       <DeviceField />
       <div className="modal-field">
-        <span className="modal-label">{t("projectFolders")}</span>
+        <span className="modal-label">{t("sidebar.projectFolders")}</span>
         {pathEntry ? (
           <div className="modal-root-entry" data-testid="task-project-path-entry">
             <input
               ref={focusPath}
               className="modal-input"
               data-testid="task-project-path-input"
-              placeholder={t("projectPathPlaceholder")}
+              placeholder={t("sidebar.projectPathPlaceholder")}
               value={pathDraft}
               onChange={(e) => setPathDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -255,13 +255,13 @@ export function ProjectEditorDialog({
                   cancelPath();
                 }
               }}
-              aria-label={t("projectFolders")}
+              aria-label={t("sidebar.projectFolders")}
             />
             <button
               type="button"
               className="modal-icon-btn"
               data-testid="task-project-path-confirm"
-              aria-label={t("save")}
+              aria-label={t("common.save")}
               onClick={commitPath}
             >
               <Check />
@@ -270,7 +270,7 @@ export function ProjectEditorDialog({
               type="button"
               className="modal-icon-btn"
               data-testid="task-project-path-cancel"
-              aria-label={t("cancel")}
+              aria-label={t("common.cancel")}
               onClick={cancelPath}
             >
               <X />
@@ -287,7 +287,7 @@ export function ProjectEditorDialog({
                 type="button"
                 className="modal-icon-btn"
                 data-testid="task-project-remove-folder"
-                aria-label={t("projectRemoveFolder")}
+                aria-label={t("sidebar.projectRemoveFolder")}
                 onClick={() => setPath("")}
               >
                 <X />
@@ -300,7 +300,7 @@ export function ProjectEditorDialog({
               onClick={() => void browse()}
             >
               <FolderPlus className="mrr-icon" />
-              {t("projectChangeFolder")}
+              {t("sidebar.projectChangeFolder")}
             </button>
           </div>
         ) : (
@@ -313,12 +313,12 @@ export function ProjectEditorDialog({
             <span className="mre-circle">
               <FolderPlus />
             </span>
-            <span className="mre-title">{t("projectBrowse")}</span>
-            <span className="mre-hint">{t("projectBrowseHint")}</span>
+            <span className="mre-title">{t("sidebar.projectBrowse")}</span>
+            <span className="mre-hint">{t("sidebar.projectBrowseHint")}</span>
           </button>
         )}
       </div>
-      {project && <div className="modal-hint">{t("deleteProjectHint")}</div>}
+      {project && <div className="modal-hint">{t("sidebar.deleteProjectHint")}</div>}
       <div className="modal-actions">
         {project ? (
           <button
@@ -335,13 +335,13 @@ export function ProjectEditorDialog({
               setConfirming(true);
             }}
           >
-            {confirming ? t("clickAgainToDelete") : t("deleteProjectTitle")}
+            {confirming ? t("common.clickAgainToDelete") : t("sidebar.deleteProjectTitle")}
           </button>
         ) : (
           <span />
         )}
         <button type="button" className="cbtn cbtn-ghost" onClick={onClose}>
-          {t("cancel")}
+          {t("common.cancel")}
         </button>
         <button
           type="button"
@@ -350,7 +350,7 @@ export function ProjectEditorDialog({
           disabled={!name.trim() && !path.trim()}
           onClick={submit}
         >
-          {project ? t("save") : t("create")}
+          {project ? t("common.save") : t("common.create")}
         </button>
       </div>
     </Modal>

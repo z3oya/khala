@@ -11,7 +11,8 @@ import {
 } from "react";
 import { Archive, Check, Ellipsis, LoaderCircle, Pin } from "lucide-react";
 import type { CtxEvent, CtxItem } from "../ChatContextMenu";
-import { relTime, useI18n } from "../i18n";
+import { relTime, type Lang } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { useLifecycle } from "../../react/useLifecycle";
 import type { Session } from "../types";
 
@@ -68,7 +69,8 @@ export function TaskRow({
   testid?: string;
   sortable?: SortableBindings;
 }) {
-  const { t, lang } = useI18n();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   const [confirming, setConfirming] = useState(false);
   const timer = useRef<number | null>(null);
   useLifecycle(() => () => {
@@ -98,18 +100,18 @@ export function TaskRow({
   const summary = session.changeSummary;
 
   const menu: CtxItem[] = [
-    { key: "open", label: t("open"), action: () => ops.onSelect(session.id, session.unreadAtMs) },
+    { key: "open", label: t("common.open"), action: () => ops.onSelect(session.id, session.unreadAtMs) },
     {
       key: "toggle-pin",
-      label: session.pinned ? t("unpin") : t("pin"),
+      label: session.pinned ? t("sidebar.unpin") : t("sidebar.pin"),
       action: () => ops.onTogglePin(session.id),
     },
-    { key: "rename", label: t("rename"), action: () => ops.onRename(session.id) },
-    { key: "archive", label: t("archive"), action: () => ops.onArchive(session.id) },
-    { key: "mark-unread", label: t("markUnread"), action: () => ops.onMarkUnread(session.id) },
-    { key: "delete", label: t("delete"), danger: true, action: () => ops.onDelete(session.id) },
+    { key: "rename", label: t("common.rename"), action: () => ops.onRename(session.id) },
+    { key: "archive", label: t("sidebar.archive"), action: () => ops.onArchive(session.id) },
+    { key: "mark-unread", label: t("sidebar.markUnread"), action: () => ops.onMarkUnread(session.id) },
+    { key: "delete", label: t("common.delete"), danger: true, action: () => ops.onDelete(session.id) },
   ];
-  const archiveLabel = confirming ? t("confirmArchive") : t("archive");
+  const archiveLabel = confirming ? t("sidebar.confirmArchive") : t("sidebar.archive");
 
   return (
     <div
@@ -164,8 +166,8 @@ export function TaskRow({
             type="button"
             className="t-pin"
             data-testid="task-pin"
-            title={t("unpin")}
-            aria-label={t("unpin")}
+            title={t("sidebar.unpin")}
+            aria-label={t("sidebar.unpin")}
             onClick={(e) => {
               e.stopPropagation();
               ops.onTogglePin(session.id);
@@ -190,7 +192,7 @@ export function TaskRow({
       )}
       {waiting && (
         <span className="t-badge" data-testid="task-waiting">
-          {t("pendingPermission")}
+          {t("sidebar.pendingPermission")}
         </span>
       )}
       <span className="t-tail">
@@ -200,8 +202,8 @@ export function TaskRow({
             type="button"
             className="sb-icon-mini"
             data-testid="task-more"
-            title={t("moreActions")}
-            aria-label={t("moreActions")}
+            title={t("common.moreActions")}
+            aria-label={t("common.moreActions")}
             onClick={(e) => {
               e.stopPropagation();
               ops.onCtx(e, menu);

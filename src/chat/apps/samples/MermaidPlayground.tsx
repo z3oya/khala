@@ -2,7 +2,8 @@
  * same provider as the chat markdown layer; a missing provider shows an
  * empty-state notice. */
 import { useState } from "react";
-import { useI18n, type Lang } from "../../i18n";
+import type { Lang } from "../../i18n";
+import { useTranslation } from "react-i18next";
 import { useResolvedTheme } from "../../useTheme";
 import { useResource } from "../../extensions/renderCache";
 import { fencedRegistry } from "../../extensions/registry";
@@ -63,7 +64,8 @@ const PRESETS: { id: string; labelKey: keyof Dict; code: string }[] = [
 ];
 
 export function MermaidPlayground() {
-  const { lang } = useI18n();
+  const { i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   const t = DICTS[lang];
   const theme = useResolvedTheme();
   const ext = fencedRegistry.lookup("mermaid");

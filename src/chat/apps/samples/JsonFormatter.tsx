@@ -1,7 +1,8 @@
 /* Sample app: JSON format / minify / validate with line:col error locate. */
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { useI18n, type Lang } from "../../i18n";
+import type { Lang } from "../../i18n";
+import { useTranslation } from "react-i18next";
 
 const zh = {
   input: "输入",
@@ -50,7 +51,8 @@ function locate(message: string, text: string): string | null {
 }
 
 export function JsonFormatter() {
-  const { lang, t } = useI18n();
+  const { i18n, t } = useTranslation();
+  const lang = i18n.language as Lang;
   const d = DICTS[lang];
   const [input, setInput] = useState(SAMPLE);
   const [output, setOutput] = useState(SAMPLE);
@@ -136,12 +138,12 @@ export function JsonFormatter() {
         <button
           type="button"
           className="cbtn cbtn-ghost sa-copy"
-          aria-label={copied ? t("copied") : t("copy")}
+          aria-label={copied ? t("common.copied") : t("common.copy")}
           data-testid="chat-sample-json-copy"
           onClick={copy}
         >
           {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? t("copied") : t("copy")}
+          {copied ? t("common.copied") : t("common.copy")}
         </button>
       </div>
       <pre className="sa-pre sa-mono" data-testid="chat-sample-json-output">

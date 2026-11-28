@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
+import { daysAgo, type Lang } from "../i18n";
 import type { Session } from "../types";
 import type { TaskRowOps } from "./TaskRow";
 import { MemoTaskRow } from "./TaskRow";
@@ -11,7 +12,8 @@ interface Props {
 }
 
 export function TimelineView({ sessions, ops }: Props) {
-  const { t } = useI18n();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   const today = startOfDay(Date.now());
 
   const sorted = useMemo(() => sessions.slice().sort(compareRecent), [sessions]);
@@ -33,14 +35,14 @@ export function TimelineView({ sessions, ops }: Props) {
   }, [sorted, today]);
 
   const heading = (key: TimelineKey): string => {
-    if (key === "today") return t("timeToday");
-    if (key === "yesterday") return t("timeYesterday");
-    if (key === "thisWeek") return t("thisWeek");
-    if (key === "lastWeek") return t("lastWeek");
-    if (key === "thisMonth") return t("thisMonth");
-    if (key === "lastMonth") return t("lastMonth");
-    if (key === "earlier") return t("timeEarlier");
-    return t("daysAgo").replace("{n}", key.slice(1));
+    if (key === "today") return t("common.today");
+    if (key === "yesterday") return t("common.yesterday");
+    if (key === "thisWeek") return t("common.thisWeek");
+    if (key === "lastWeek") return t("common.lastWeek");
+    if (key === "thisMonth") return t("common.thisMonth");
+    if (key === "lastMonth") return t("common.lastMonth");
+    if (key === "earlier") return t("common.earlier");
+    return daysAgo(Number(key.slice(1)), lang);
   };
 
   return (

@@ -14,7 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, Plus } from "lucide-react";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import type { Project, Session } from "../types";
 import type { TaskRowOps } from "./TaskRow";
 import { MemoTaskRow } from "./TaskRow";
@@ -229,7 +229,7 @@ export function ProjectTree({
   onToggleProjectPin,
   onDeleteProject,
 }: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
 
   const byProject = useMemo(() => {
     const map = new Map<string, Session[]>();
@@ -265,19 +265,19 @@ export function ProjectTree({
   const unfiled = useMemo(() => sessions.filter((s) => !s.projectId).sort(compareTasks), [sessions]);
 
   const projectMenu = (p: Project, open: boolean) => [
-    { key: "new-task", label: t("newInProjectTitle"), action: () => onNewTask(p.id) },
-    { key: "edit", label: t("editProject"), action: () => onEditProject(p.id) },
+    { key: "new-task", label: t("sidebar.newInProjectTitle"), action: () => onNewTask(p.id) },
+    { key: "edit", label: t("sidebar.editProject"), action: () => onEditProject(p.id) },
     {
       key: "toggle-pin",
-      label: p.pinned ? t("unpin") : t("pin"),
+      label: p.pinned ? t("sidebar.unpin") : t("sidebar.pin"),
       action: () => onToggleProjectPin(p.id),
     },
     {
       key: "toggle",
-      label: open ? t("collapseProject") : t("expandProject"),
+      label: open ? t("sidebar.collapseProject") : t("sidebar.expandProject"),
       action: () => setExpanded(p.id, !open),
     },
-    { key: "delete-project", label: t("deleteProjectTitle"), danger: true, action: () => onDeleteProject(p.id) },
+    { key: "delete-project", label: t("sidebar.deleteProjectTitle"), danger: true, action: () => onDeleteProject(p.id) },
   ];
 
   const pinnedOpen = !collapsedZones.includes("pinned");
@@ -313,8 +313,8 @@ export function ProjectTree({
               type="button"
               className="sb-icon-mini"
               data-testid="task-project-more"
-              title={t("editProject")}
-              aria-label={t("editProject")}
+              title={t("sidebar.editProject")}
+              aria-label={t("sidebar.editProject")}
               onClick={(e) => {
                 e.stopPropagation();
                 ops.onCtx(e, projectMenu(p, open));
@@ -327,8 +327,8 @@ export function ProjectTree({
               className="sb-icon-mini"
               data-testid="task-project-new"
               data-id={p.id}
-              title={t("newInProjectTitle")}
-              aria-label={`${t("newInProjectTitle")}: ${p.name}`}
+              title={t("sidebar.newInProjectTitle")}
+              aria-label={`${t("sidebar.newInProjectTitle")}: ${p.name}`}
               onClick={() => onNewTask(p.id)}
             >
               <Plus size={12} />
@@ -348,7 +348,7 @@ export function ProjectTree({
           ) : (
             <div className="sb-collapse-inner p-tasks">
               <div className="p-empty" data-testid="task-project-empty">
-                {t("newInProjectTitle")}
+                {t("sidebar.newInProjectTitle")}
               </div>
             </div>
           )}
@@ -370,7 +370,7 @@ export function ProjectTree({
               onClick={() => onToggleZoneCollapsed("pinned")}
             >
               {zoneChevron(pinnedOpen)}
-              <span className="sb-zone-name">{t("pinned")}</span>
+              <span className="sb-zone-name">{t("sidebar.pinned")}</span>
             </button>
           </div>
           <div className="sb-collapse" data-open={pinnedOpen} inert={pinnedOpen ? undefined : true} aria-hidden={!pinnedOpen}>
@@ -393,14 +393,14 @@ export function ProjectTree({
             onClick={() => onToggleZoneCollapsed("projects")}
           >
             {zoneChevron(projectsOpen)}
-            <span className="sb-zone-name">{t("projects")}</span>
+            <span className="sb-zone-name">{t("sidebar.projects")}</span>
           </button>
           <button
             type="button"
             className="sb-zone-add"
             data-testid="task-project-new-entry"
-            title={t("newProject")}
-            aria-label={t("newProject")}
+            title={t("sidebar.newProject")}
+            aria-label={t("sidebar.newProject")}
             onClick={onNewProject}
           >
             <Plus size={12} />
@@ -431,14 +431,14 @@ export function ProjectTree({
             onClick={() => onToggleZoneCollapsed("unfiled")}
           >
             {zoneChevron(unfiledOpen)}
-            <span className="sb-zone-name">{t("chats")}</span>
+            <span className="sb-zone-name">{t("sidebar.chats")}</span>
           </button>
           <button
             type="button"
             className="sb-zone-add"
             data-testid="task-unfiled-new"
-            title={t("newTask")}
-            aria-label={t("newTask")}
+            title={t("sidebar.newTask")}
+            aria-label={t("sidebar.newTask")}
             onClick={() => onNewTask()}
           >
             <Plus size={12} />
@@ -457,7 +457,7 @@ export function ProjectTree({
               />
             ) : (
               <div className="p-empty" data-testid="task-unfiled-empty">
-                {t("newTask")}
+                {t("sidebar.newTask")}
               </div>
             )}
           </div>

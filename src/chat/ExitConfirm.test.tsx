@@ -3,7 +3,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot } from "react-dom/client";
 import { ExitConfirm } from "./ExitConfirm";
-import { I18nProvider } from "./i18n";
+import { initI18n } from "./i18n";
 
 (globalThis as unknown as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,15 +19,12 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 let harness: { container: HTMLElement; root: ReturnType<typeof createRoot> } | null = null;
 
 function mount(): HTMLElement {
+  initI18n();
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(
-      <I18nProvider>
-        <ExitConfirm />
-      </I18nProvider>,
-    );
+    root.render(<ExitConfirm />);
   });
   harness = { container, root };
   return container;

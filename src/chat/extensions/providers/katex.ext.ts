@@ -39,7 +39,7 @@ const extension: FencedBlockExtension = {
   id: "katex",
   langs: ["latex", "tex", "math"],
   math: { block: true, inline: true },
-  loadingKey: "mathLoading",
+  loadingKey: "blocks.mathLoading",
   async load() {
     return renderer;
   },

@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { diffStats, type ToolCallBlock, type ToolDetail } from "../types";
 import { DiffView } from "./DiffView";
-import { useI18n } from "../i18n";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useRenderAdjust } from "../../react/useRenderAdjust";
 
 const TOOL_ICONS = {
@@ -37,7 +38,7 @@ function StatusIcon({ status }: { status: ToolCallBlock["status"] }) {
   return <X size={13} />;
 }
 
-function renderDetail(detail: ToolDetail, t: ReturnType<typeof useI18n>["t"]): ReactNode {
+function renderDetail(detail: ToolDetail, t: TFunction): ReactNode {
   switch (detail.tool) {
     case "bash":
       return (
@@ -54,11 +55,11 @@ function renderDetail(detail: ToolDetail, t: ReturnType<typeof useI18n>["t"]): R
                 </div>
               ))}
               {detail.hiddenLines !== undefined && detail.hiddenLines > 0 && (
-                <div className="tool-more">... {t("moreLines").replace("{n}", String(detail.hiddenLines))}</div>
+                <div className="tool-more">... {t("blocks.moreLines", { count: detail.hiddenLines })}</div>
               )}
             </div>
           ) : (
-            <div className="tool-running-hint">{t("toolRunning")}</div>
+            <div className="tool-running-hint">{t("blocks.toolRunning")}</div>
           )}
         </>
       );
@@ -67,7 +68,7 @@ function renderDetail(detail: ToolDetail, t: ReturnType<typeof useI18n>["t"]): R
         <>
           <div className="tool-path-row">
             <span className="tool-path">{detail.path}</span>
-            <span className="tool-count">{detail.lineCount} {t("lines")}</span>
+            <span className="tool-count">{detail.lineCount} {t("blocks.lines")}</span>
           </div>
           {detail.preview && detail.preview.length > 0 && (
             <div className="tool-output">
@@ -86,7 +87,7 @@ function renderDetail(detail: ToolDetail, t: ReturnType<typeof useI18n>["t"]): R
         <>
           <div className="tool-path-row">
             <span className="tool-path">{detail.pattern}</span>
-            <span className="tool-count">{detail.matchCount} {t("matches")}</span>
+            <span className="tool-count">{t("blocks.matches", { count: detail.matchCount })}</span>
           </div>
           {detail.files.length > 0 && (
             <div className="tool-output">
@@ -150,7 +151,7 @@ function renderDetail(detail: ToolDetail, t: ReturnType<typeof useI18n>["t"]): R
 }
 
 export function ToolCardView({ block }: { block: ToolCallBlock }) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(block.status === "running");
   useRenderAdjust(block.status, () => {
     if (block.status !== "running") setOpen(false);

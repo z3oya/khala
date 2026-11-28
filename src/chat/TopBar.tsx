@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown, Copy, Minus, Shield, ShieldCheck, Square, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useI18n } from "./i18n";
+import { useTranslation } from "react-i18next";
 import { useSignalHandler } from "./state/documentSignals";
 import { useWindowMaximized } from "./state/windowStateStore";
 import type { View } from "./types";
@@ -29,7 +29,7 @@ interface Props {
 
 /** Frameless-window controls (- □ X); mounted only inside the Tauri shell. */
 function WindowControls() {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const maximized = useWindowMaximized();
 
   const minimize = () => getCurrentWindow().minimize().catch(() => {});
@@ -42,8 +42,8 @@ function WindowControls() {
         type="button"
         className="win-btn"
         data-testid="chat-win-minimize"
-        title={t("winMinimize")}
-        aria-label={t("winMinimize")}
+        title={t("window.minimize")}
+        aria-label={t("window.minimize")}
         onClick={minimize}
       >
         <Minus size={13} />
@@ -53,8 +53,8 @@ function WindowControls() {
         className="win-btn"
         data-testid="chat-win-maximize"
         data-maximized={maximized || undefined}
-        title={maximized ? t("winRestore") : t("winMaximize")}
-        aria-label={maximized ? t("winRestore") : t("winMaximize")}
+        title={maximized ? t("window.restore") : t("window.maximize")}
+        aria-label={maximized ? t("window.restore") : t("window.maximize")}
         onClick={toggleMaximize}
       >
         {maximized ? <Copy size={12} /> : <Square size={12} />}
@@ -63,8 +63,8 @@ function WindowControls() {
         type="button"
         className="win-btn win-btn-close"
         data-testid="chat-win-close"
-        title={t("winHide")}
-        aria-label={t("winHide")}
+        title={t("window.hideToTray")}
+        aria-label={t("window.hideToTray")}
         onClick={close}
       >
         <X size={14} />
@@ -74,7 +74,7 @@ function WindowControls() {
 }
 
 export function TopBar({ view, title }: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const showChips = view === "chat";
   const [model, setModel] = useState(MODELS[0]);
   const [modelOpen, setModelOpen] = useState(false);
@@ -157,7 +157,7 @@ export function TopBar({ view, title }: Props) {
             className="ctx-meter"
             data-testid="chat-context-meter"
             data-percent={CTX_USAGE}
-            title={t("contextUsage").replace("{n}", String(CTX_USAGE))}
+            title={t("common.contextUsage", { n: CTX_USAGE })}
           >
             <span className="ctx-track">
               <span className="ctx-fill" style={{ width: `${CTX_USAGE}%` }} />
@@ -171,10 +171,10 @@ export function TopBar({ view, title }: Props) {
             data-testid="chat-perm-mode"
             data-mode={autoApprove ? "auto" : "ask"}
             onClick={() => setAutoApprove((v) => !v)}
-            title={t("permModeTitle")}
+            title={t("blocks.permModeTitle")}
           >
             {autoApprove ? <ShieldCheck size={12} /> : <Shield size={12} />}
-            {autoApprove ? t("permModeAuto") : t("permModeAsk")}
+            {autoApprove ? t("blocks.permModeAuto") : t("blocks.permModeAsk")}
           </button>
         </div>
       )}

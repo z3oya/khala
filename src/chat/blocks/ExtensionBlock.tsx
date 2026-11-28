@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { useResolvedTheme } from "../useTheme";
 import { useResource } from "../extensions/renderCache";
 import type { FencedBlockExtension } from "../extensions/types";
@@ -20,7 +20,7 @@ interface ExtensionBlockProps {
 }
 
 export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const theme = useResolvedTheme();
   const { data: html, error } = useResource(
     `fenced\u0000${ext.id}\u0000${theme}\u0000${code}`,
@@ -58,7 +58,7 @@ export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
               className="md-code-copy"
               onClick={() => setView(view === "render" ? "source" : "render")}
             >
-              {effectiveView === "render" ? t("viewSource") : t("viewDiagram")}
+              {effectiveView === "render" ? t("blocks.viewSource") : t("blocks.viewDiagram")}
             </button>
           )}
           <button
@@ -66,10 +66,10 @@ export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
             className="md-code-copy"
             data-testid="chat-diagram-copy"
             onClick={() => void copy()}
-            aria-label={t("copyCodeAria")}
+            aria-label={t("blocks.copyCodeAria")}
           >
             {copied ? <Check size={12} /> : <Copy size={12} />}
-            {copied ? t("copied") : t("copy")}
+            {copied ? t("common.copied") : t("common.copy")}
           </button>
         </span>
       </div>
@@ -78,14 +78,14 @@ export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
           <div className="md-diagram-body" dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
           <div className="md-diagram-body">
-            <span className="md-diagram-note">{t(ext.loadingKey ?? "diagramLoading")}</span>
+            <span className="md-diagram-note">{t(ext.loadingKey ?? "blocks.diagramLoading")}</span>
           </div>
         )
       ) : (
         <>
           {error !== "" && (
             <p className="md-diagram-err">
-              {t("diagramError")}
+              {t("blocks.diagramError")}
               {error ? ` — ${error}` : ""}
             </p>
           )}

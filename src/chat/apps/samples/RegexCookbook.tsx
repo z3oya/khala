@@ -1,6 +1,7 @@
 /* Sample app: live regex matcher. */
 import { useMemo, useState } from "react";
-import { useI18n, type Lang } from "../../i18n";
+import type { Lang } from "../../i18n";
+import { useTranslation } from "react-i18next";
 
 const zh = {
   pattern: "正则表达式",
@@ -55,7 +56,8 @@ interface Segment {
 }
 
 export function RegexCookbook() {
-  const { lang } = useI18n();
+  const { i18n } = useTranslation();
+  const lang = i18n.language as Lang;
   const d = DICTS[lang];
   const [pattern, setPattern] = useState(PRESETS[0].pattern);
   const [flags, setFlags] = useState<Set<string>>(new Set(["g"]));

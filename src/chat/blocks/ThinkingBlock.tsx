@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Brain, ChevronRight } from "lucide-react";
 import type { ThinkingBlock as ThinkingBlockModel } from "../types";
-import { useI18n } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { useNow } from "../state/clockStore";
 import { useRenderAdjust } from "../../react/useRenderAdjust";
 
@@ -14,7 +14,7 @@ function seconds(ms: number): string {
 }
 
 export function ThinkingBlockView({ block }: Props) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const live = block.durationMs === undefined;
   const [open, setOpen] = useState(live);
   useRenderAdjust(live, () => {
@@ -39,7 +39,7 @@ export function ThinkingBlockView({ block }: Props) {
         aria-expanded={open}
       >
         <Brain size={13} className="think-icon" />
-        <span className="think-label">{live ? t("thinkingLive") : t("thinking")}</span>
+        <span className="think-label">{live ? t("blocks.thinkingLive") : t("blocks.thinking")}</span>
         <span className="think-duration" data-testid="chat-thinking-duration">
           {seconds(elapsed)}
         </span>
