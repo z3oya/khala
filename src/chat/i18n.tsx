@@ -30,8 +30,8 @@ const zh = {
   resizeSidebar: "调整侧栏宽度",
   // task sidebar v4
   newTask: "新任务",
-  chats: "Chats",
-  sessions: "Sessions",
+  chats: "聊天",
+  sessions: "会话",
   draftHint: "新任务(草稿)— 首次发送后加入列表",
   viewByProject: "按项目",
   viewByGroup: "按分组",
