@@ -448,6 +448,14 @@
   align-items: center;
   gap: 3px;
 }
+.pg-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0;
+  border-radius: var(--r-md);
+  background: var(--pg-box-bg);
+}
 .sb-project {
   display: flex;
   flex-direction: column;

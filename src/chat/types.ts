@@ -20,6 +20,7 @@ export interface Project {
   id: string;
   name: string;
   path?: string;
+  group?: string;
   pinned: boolean;
   createdAtMs: number;
 }

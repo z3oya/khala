@@ -248,6 +248,16 @@ export function ProjectTree({
     [projects],
   );
 
+  const runs = useMemo(() => {
+    const out: { key: string; group: string | null; projects: Project[] }[] = [];
+    for (const p of ordered) {
+      const last = out[out.length - 1];
+      if (p.group !== undefined && last?.group === p.group) last.projects.push(p);
+      else out.push({ key: p.id, group: p.group ?? null, projects: [p] });
+    }
+    return out;
+  }, [ordered]);
+
   const commitScope = (scope: string, ids: string[]) =>
     onTaskOrderChange({ ...taskOrder, [scope]: ids });
 
@@ -274,8 +284,78 @@ export function ProjectTree({
   const projectsOpen = !collapsedZones.includes("projects");
   const unfiledOpen = !collapsedZones.includes("unfiled");
 
-  /* Zone label doubles as the collapse toggle: chevron + name. */
   const zoneChevron = (open: boolean) => (open ? <ChevronDown size={11} /> : <ChevronRight size={11} />);
+
+  const renderProject = (p: Project) => {
+    const tasks = byProject.get(p.id) ?? [];
+    const open = expanded[p.id] !== false;
+    const unread = tasks.some((s) => s.unreadAtMs !== undefined);
+    return (
+      <div key={p.id} className="sb-project" data-testid="task-project" data-id={p.id} data-open={open}>
+        <div className="p-row" data-testid="task-project-row">
+          <button
+            type="button"
+            className="p-head"
+            data-testid="task-project-toggle"
+            onClick={() => setExpanded(p.id, !open)}
+            onContextMenu={(e) => ops.onCtx(e, projectMenu(p, open))}
+            aria-expanded={open}
+          >
+            {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            {open ? <FolderOpen size={16} /> : <Folder size={16} />}
+            <span className="p-name" title={p.path ? `${p.name} · ${p.path}` : p.name}>
+              {p.name}
+            </span>
+            {unread && <span className="dot dot-unread" data-testid="task-project-unread" />}
+          </button>
+          <span className="p-actions">
+            <button
+              type="button"
+              className="sb-icon-mini"
+              data-testid="task-project-more"
+              title={t("editProject")}
+              aria-label={t("editProject")}
+              onClick={(e) => {
+                e.stopPropagation();
+                ops.onCtx(e, projectMenu(p, open));
+              }}
+            >
+              <Ellipsis size={13} />
+            </button>
+            <button
+              type="button"
+              className="sb-icon-mini"
+              data-testid="task-project-new"
+              data-id={p.id}
+              title={t("newInProjectTitle")}
+              aria-label={`${t("newInProjectTitle")}: ${p.name}`}
+              onClick={() => onNewTask(p.id)}
+            >
+              <Plus size={12} />
+            </button>
+          </span>
+        </div>
+        <div className="sb-collapse sb-collapse-tree" data-open={open} inert={open ? undefined : true} aria-hidden={!open}>
+          {tasks.length > 0 ? (
+            <SortableTasks
+              scope={projectScope(p.id)}
+              sessions={tasks}
+              savedOrder={taskOrder[projectScope(p.id)] ?? EMPTY_ORDER}
+              onCommit={(ids) => commitScope(projectScope(p.id), ids)}
+              ops={ops}
+              className="sb-collapse-inner p-tasks"
+            />
+          ) : (
+            <div className="sb-collapse-inner p-tasks">
+              <div className="p-empty" data-testid="task-project-empty">
+                {t("newInProjectTitle")}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -328,76 +408,15 @@ export function ProjectTree({
         </div>
         <div className="sb-collapse" data-open={projectsOpen} inert={projectsOpen ? undefined : true} aria-hidden={!projectsOpen}>
           <div className="sb-zone-body sb-collapse-body">
-            {ordered.map((p) => {
-              const tasks = byProject.get(p.id) ?? [];
-              const open = expanded[p.id] !== false;
-              const unread = tasks.some((s) => s.unreadAtMs !== undefined);
-              return (
-                <div key={p.id} className="sb-project" data-testid="task-project" data-id={p.id} data-open={open}>
-                  <div className="p-row" data-testid="task-project-row">
-                    <button
-                      type="button"
-                      className="p-head"
-                      data-testid="task-project-toggle"
-                      onClick={() => setExpanded(p.id, !open)}
-                      onContextMenu={(e) => ops.onCtx(e, projectMenu(p, open))}
-                      aria-expanded={open}
-                    >
-                      {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                      {open ? <FolderOpen size={16} /> : <Folder size={16} />}
-                      <span className="p-name" title={p.path ? `${p.name} · ${p.path}` : p.name}>
-                        {p.name}
-                      </span>
-                      {unread && <span className="dot dot-unread" data-testid="task-project-unread" />}
-                    </button>
-                    <span className="p-actions">
-                      <button
-                        type="button"
-                        className="sb-icon-mini"
-                        data-testid="task-project-more"
-                        title={t("editProject")}
-                        aria-label={t("editProject")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          ops.onCtx(e, projectMenu(p, open));
-                        }}
-                      >
-                        <Ellipsis size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="sb-icon-mini"
-                        data-testid="task-project-new"
-                        data-id={p.id}
-                        title={t("newInProjectTitle")}
-                        aria-label={`${t("newInProjectTitle")}: ${p.name}`}
-                        onClick={() => onNewTask(p.id)}
-                      >
-                        <Plus size={12} />
-                      </button>
-                    </span>
-                  </div>
-                  <div className="sb-collapse sb-collapse-tree" data-open={open} inert={open ? undefined : true} aria-hidden={!open}>
-                    {tasks.length > 0 ? (
-                      <SortableTasks
-                        scope={projectScope(p.id)}
-                        sessions={tasks}
-                        savedOrder={taskOrder[projectScope(p.id)] ?? EMPTY_ORDER}
-                        onCommit={(ids) => commitScope(projectScope(p.id), ids)}
-                        ops={ops}
-                        className="sb-collapse-inner p-tasks"
-                      />
-                    ) : (
-                      <div className="sb-collapse-inner p-tasks">
-                        <div className="p-empty" data-testid="task-project-empty">
-                          {t("newInProjectTitle")}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+            {runs.map((run) =>
+              run.group && run.projects.length > 1 ? (
+                <div key={run.key} className="pg-box" data-group={run.group}>
+                  {run.projects.map(renderProject)}
                 </div>
-              );
-            })}
+              ) : (
+                run.projects.map(renderProject)
+              ),
+            )}
           </div>
         </div>
       </div>

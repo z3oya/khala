@@ -50,6 +50,7 @@
   --drop: #0a84c1; /* sidebar drag-drop indicator line/dot */
   --tag: color-mix(in srgb, var(--ink) 6%, transparent); /* count badges, kbd chips */
   --parade-group-bg: color-mix(in srgb, var(--ink) 6%, transparent); /* parade group frame */
+  --pg-box-bg: color-mix(in srgb, var(--ink) 5%, transparent); /* project group frame */
 
   /* Mention chips are pure text color, no fills. */
   --mention-file-fg: #0284c7;
