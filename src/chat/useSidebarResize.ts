@@ -8,7 +8,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 export const MIN_SIDEBAR_WIDTH = 320;
 
 export function maxSidebarWidth(viewportWidth: number): number {
-  return Math.max(MIN_SIDEBAR_WIDTH, Math.floor(viewportWidth / 2));
+  return Math.max(MIN_SIDEBAR_WIDTH, Math.floor((viewportWidth * 19) / 70));
 }
 
 export function clampSidebarWidth(width: number, viewportWidth: number): number {
