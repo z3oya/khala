@@ -18,6 +18,7 @@ import { MessageList } from "./MessageList";
 import { Composer, type ComposerApi } from "./Composer";
 import { EmptyState } from "./EmptyState";
 import { PlaceholderView } from "./PlaceholderView";
+import { StatusBar } from "./StatusBar";
 import type { PlaceholderPage, View } from "./types";
 import "./tokens.css";
 import "./chat.css";
@@ -273,81 +274,84 @@ export function ChatApp() {
         <TaskSidebar {...sidebarProps} />
       )}
 
-      <div className="main-card">
-        <TopBar view={view} title={headerTitle} />
-        <div className="card-body">
-          {view === "settings" ? (
-            <SettingsPanel
-              activeId={settingsSection}
-              closing={settingsClosing}
-              theme={theme}
-              archived={archivedSessions}
-              onRestoreArchive={(id) => setArchived(id, false)}
-              onDeleteArchive={deleteSession}
-            />
-          ) : view === "apps" ? (
-            <AppsView onBuildInChat={buildInChat} />
-          ) : placeholderPage ? (
-            <PlaceholderView
-              page={placeholderPage}
-              icon={PLACEHOLDERS[placeholderPage].icon}
-              title={t(PLACEHOLDERS[placeholderPage].key)}
-            />
-          ) : (
-            <main className="chat-main">
-              {isDraft ? (
-                <div className="chat-empty-region">
-                  <EmptyState
-                    composer={
-                      <Composer
-                        key="draft"
-                        initialValue={composerValue}
-                        apiRef={composerApi}
-                        onChange={setComposerValue}
-                        onSend={doSend}
-                        onStop={stop}
-                        streaming={streaming}
-                        centered
-                        historyKey="draft"
-                        sessions={sessionRefs}
-                      />
-                    }
-                    onPick={pickSuggestion}
-                    suggestions={suggestions}
-                  />
-                </div>
-              ) : (
-                activeSession !== null && (
-                  <>
-                    <MessageList
-                      session={activeSession}
-                      onResolvePermission={(messageId, blockId, decision) =>
-                        resolvePermission(activeSession.id, messageId, blockId, decision)
+      <div className="main-column">
+        <div className="main-card">
+          <TopBar view={view} title={headerTitle} />
+          <div className="card-body">
+            {view === "settings" ? (
+              <SettingsPanel
+                activeId={settingsSection}
+                closing={settingsClosing}
+                theme={theme}
+                archived={archivedSessions}
+                onRestoreArchive={(id) => setArchived(id, false)}
+                onDeleteArchive={deleteSession}
+              />
+            ) : view === "apps" ? (
+              <AppsView onBuildInChat={buildInChat} />
+            ) : placeholderPage ? (
+              <PlaceholderView
+                page={placeholderPage}
+                icon={PLACEHOLDERS[placeholderPage].icon}
+                title={t(PLACEHOLDERS[placeholderPage].key)}
+              />
+            ) : (
+              <main className="chat-main">
+                {isDraft ? (
+                  <div className="chat-empty-region">
+                    <EmptyState
+                      composer={
+                        <Composer
+                          key="draft"
+                          initialValue={composerValue}
+                          apiRef={composerApi}
+                          onChange={setComposerValue}
+                          onSend={doSend}
+                          onStop={stop}
+                          streaming={streaming}
+                          centered
+                          historyKey="draft"
+                          sessions={sessionRefs}
+                        />
                       }
+                      onPick={pickSuggestion}
+                      suggestions={suggestions}
                     />
-                    <div className="chat-footer">
-                      <Composer
-                        key={activeSession.id}
-                        initialValue={composerValue}
-                        apiRef={composerApi}
-                        onChange={setComposerValue}
-                        onSend={doSend}
-                        onStop={stop}
-                        streaming={streaming}
-                        historyKey={activeSession.id}
-                        sessions={sessionRefs}
-                        queue={queued}
-                        onRemoveQueued={(i) => removeQueued(activeSession.id, i)}
-                        queuePaused={queuePaused}
-                        onResumeQueue={() => resumeQueue(activeSession.id)}
+                  </div>
+                ) : (
+                  activeSession !== null && (
+                    <>
+                      <MessageList
+                        session={activeSession}
+                        onResolvePermission={(messageId, blockId, decision) =>
+                          resolvePermission(activeSession.id, messageId, blockId, decision)
+                        }
                       />
-                    </div>
-                  </>
-                )
-              )}
-            </main>
-          )}
+                      <div className="chat-footer">
+                        <Composer
+                          key={activeSession.id}
+                          initialValue={composerValue}
+                          apiRef={composerApi}
+                          onChange={setComposerValue}
+                          onSend={doSend}
+                          onStop={stop}
+                          streaming={streaming}
+                          historyKey={activeSession.id}
+                          sessions={sessionRefs}
+                          queue={queued}
+                          onRemoveQueued={(i) => removeQueued(activeSession.id, i)}
+                          queuePaused={queuePaused}
+                          onResumeQueue={() => resumeQueue(activeSession.id)}
+                        />
+                      </div>
+                    </>
+                  )
+                )}
+              </main>
+            )}
+          </div>
         </div>
+        <StatusBar />
       </div>
 
       <span className="visually-hidden" role="status" data-testid="chat-status">

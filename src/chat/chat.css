@@ -31,13 +31,20 @@
   background: var(--sel-bg);
 }
 
+.main-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .main-card {
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  margin: var(--card-inset);
+  margin: var(--card-inset) var(--card-inset) 0;
   background: var(--bg);
   border: var(--card-border-w) solid var(--border);
   border-radius: var(--r-lg);
@@ -48,6 +55,20 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.status-bar {
+  --parade-headroom: 4px;
+  --parade-floor: 2px;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--parade-gap);
+  height: calc(var(--parade-blob) + var(--parade-headroom) + var(--parade-floor));
+  padding-bottom: var(--parade-floor);
+  box-sizing: border-box;
+  margin: 0 var(--card-inset) var(--card-inset);
+  overflow: hidden;
 }
 
 /* Floating top-left toggle; band mirrors the topbar. */
