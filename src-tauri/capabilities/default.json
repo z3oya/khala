@@ -5,6 +5,7 @@
   "windows": ["main", "app-*"],
   "permissions": [
     "core:default",
+    "dialog:default",
     "opener:default",
     "core:webview:allow-create-webview-window",
     "core:window:allow-set-focus",

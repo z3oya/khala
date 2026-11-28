@@ -37,7 +37,7 @@ interface Props {
   onArchive: (id: string) => void;
   onRenameSession: (id: string, title: string) => void;
   onMarkUnread: (id: string) => void;
-  onSaveProject: (input: { id?: string; name: string }) => void;
+  onSaveProject: (input: { id?: string; name: string; path?: string }) => void;
   onDeleteProject: (id: string) => void;
   onToggleProjectPin: (id: string) => void;
   onOpenApps: () => void;

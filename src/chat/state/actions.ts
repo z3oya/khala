@@ -1,4 +1,5 @@
 /* Stable action surface — the only bridge from UI/engine to the reducer. */
+import { pathLeaf } from "../../lib/path";
 import type { ChatMessage, Draft, PermissionDecision } from "../types";
 import { startScript, uid, type RunRegistry } from "./engine";
 import type { SessionStore } from "./store";
@@ -18,7 +19,7 @@ export interface SessionActions {
   renameSession(id: string, title: string): void;
   markUnread(id: string): void;
   moveToProject(id: string, projectId?: string): void;
-  saveProject(input: { id?: string; name: string }): void;
+  saveProject(input: { id?: string; name: string; path?: string }): void;
   deleteProject(id: string): void;
   toggleProjectPin(id: string): void;
 }
@@ -140,16 +141,17 @@ export function createActions(store: SessionStore, registry: RunRegistry): Sessi
     moveToProject: (id, projectId) => store.dispatch({ type: "session/patchMeta", id, patch: { projectId } }),
 
     saveProject(input) {
-      const name = input.name.trim();
+      const path = input.path?.trim() || undefined;
+      const name = input.name.trim() || (path ? pathLeaf(path) : "");
       if (!name) return;
       if (input.id) {
         const p = store.getState().projects.find((x) => x.id === input.id);
-        if (p) store.dispatch({ type: "project/save", project: { ...p, name } });
+        if (p) store.dispatch({ type: "project/save", project: { ...p, name, path } });
         return;
       }
       store.dispatch({
         type: "project/save",
-        project: { id: uid("p"), name, pinned: false, createdAtMs: Date.now() },
+        project: { id: uid("p"), name, path, pinned: false, createdAtMs: Date.now() },
       });
     },
 

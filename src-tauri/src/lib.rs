@@ -82,6 +82,7 @@ fn intercept_main_close(window: &Window, event: &WindowEvent) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Ctx::default())
         .manage(CloseSetting::default())
