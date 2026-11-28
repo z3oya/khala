@@ -4,14 +4,14 @@ import { GrokBotMark } from "./mark/GrokBotMark";
 
 const PARADE_BLOB_PX = 31;
 const PARADE_GAP_PX = 8;
-const PARADE_COUNT = 8;
+const PARADE_GROUPS = [3, 2, 1, 2];
 
 const stripStyle = {
   "--parade-blob": `${PARADE_BLOB_PX}px`,
   "--parade-gap": `${PARADE_GAP_PX}px`,
 } as CSSProperties;
 
-export function StatusBar({ count = PARADE_COUNT }: { count?: number }) {
+export function StatusBar({ groups = PARADE_GROUPS }: { groups?: number[] }) {
   return (
     <div
       className="status-bar"
@@ -20,15 +20,21 @@ export function StatusBar({ count = PARADE_COUNT }: { count?: number }) {
       data-tauri-drag-region
       style={stripStyle}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <GrokBotMark
-          key={i}
-          sizePx={PARADE_BLOB_PX}
-          state="idle"
-          sourceId={`statusbar-${i}`}
-          maxFrameRate={30}
-        />
-      ))}
+      {groups.map((size, gi) =>
+        size > 0 ? (
+          <div className={size > 1 ? "status-bar-group" : "status-bar-solo"} key={gi}>
+            {Array.from({ length: size }, (_, i) => (
+              <GrokBotMark
+                key={i}
+                sizePx={PARADE_BLOB_PX}
+                state="idle"
+                sourceId={`statusbar-${gi}-${i}`}
+                maxFrameRate={30}
+              />
+            ))}
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }

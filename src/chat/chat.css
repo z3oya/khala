@@ -58,17 +58,34 @@
 }
 
 .status-bar {
-  --parade-headroom: 4px;
-  --parade-floor: 2px;
+  --parade-frame-pad-y: 2px;
+  --parade-gap-above: 4px;
   flex: none;
   display: flex;
   align-items: flex-end;
+  justify-content: flex-end;
   gap: var(--parade-gap);
-  height: calc(var(--parade-blob) + var(--parade-headroom) + var(--parade-floor));
-  padding-bottom: var(--parade-floor);
-  box-sizing: border-box;
+  height: calc(
+    var(--parade-blob) + var(--parade-frame-pad-y) * 2 + var(--parade-gap-above)
+  );
   margin: 0 var(--card-inset) var(--card-inset);
+  padding-right: 31px;
   overflow: hidden;
+}
+
+.status-bar-group {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--parade-gap);
+  padding: var(--parade-frame-pad-y) 6px;
+  background: var(--parade-group-bg);
+  border-radius: var(--r-md);
+}
+
+.status-bar-solo {
+  display: flex;
+  align-items: flex-end;
+  padding: var(--parade-frame-pad-y) 0;
 }
 
 /* Floating top-left toggle; band mirrors the topbar. */
