@@ -86,7 +86,6 @@ export function ChatApp() {
   const effectiveSidebarWidth = clampSidebarWidth(sidebarWidth, viewportWidth);
 
   const isDraft = activeSession === null;
-  const suggestions = t("suggestions");
 
   const composerValue = isDraft ? (draft?.text ?? "") : input;
   const setComposerValue = (v: string) => (isDraft ? updateDraftText(v) : setInput(v));
@@ -105,10 +104,6 @@ export function ChatApp() {
   const doSend = () => {
     send(composerValue);
     setInput("");
-  };
-
-  const pickSuggestion = (text: string) => {
-    applyComposerText(text);
   };
 
   const [settingsJustClosed, setSettingsJustClosed] = useState(false);
@@ -314,8 +309,6 @@ export function ChatApp() {
                           sessions={sessionRefs}
                         />
                       }
-                      onPick={pickSuggestion}
-                      suggestions={suggestions}
                     />
                   </div>
                 ) : (
