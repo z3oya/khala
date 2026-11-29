@@ -9,8 +9,8 @@
  * through one queue so a re-init cannot interleave another parse/render.
  */
 import type { MermaidConfig } from "mermaid";
-import type { FencedBlockExtension, FencedBlockRenderer } from "../types";
-import type { ResolvedTheme } from "../../useTheme";
+import type { BlockPlugin, FencedBlockRenderer } from "../../core/types";
+import type { ResolvedTheme } from "../../../useTheme";
 
 type Mermaid = (typeof import("mermaid"))["default"];
 
@@ -145,7 +145,7 @@ const renderer: FencedBlockRenderer = {
   },
 };
 
-const extension: FencedBlockExtension = {
+const extension: BlockPlugin = {
   id: "mermaid",
   langs: ["mermaid", "mmd"],
   async load() {

@@ -11,7 +11,7 @@
  * the package emits link and event attributes verbatim and the host
  * injects verbatim.
  */
-import type { FencedBlockExtension, FencedBlockRenderer } from "../types";
+import type { BlockPlugin, FencedBlockRenderer } from "../../core/types";
 
 declare global {
   var Viz: unknown;
@@ -75,7 +75,7 @@ const renderer: FencedBlockRenderer = {
   },
 };
 
-const extension: FencedBlockExtension = {
+const extension: BlockPlugin = {
   id: "plantuml",
   langs: ["plantuml", "puml"],
   async load() {

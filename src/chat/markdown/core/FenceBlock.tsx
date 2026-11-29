@@ -1,31 +1,32 @@
 /*
- * Host component for fenced-block render extensions: debounced render via
- * the shared render cache (stale results stay visible until the new one
- * lands), render/source toggle, copy, theme re-render. A failed render
- * falls back to the plain source view.
+ * Host component for html-type fence plugins: debounced render via the
+ * shared render cache (stale results stay visible until the new one lands),
+ * render/source toggle, copy, theme re-render. A failed render falls back
+ * to the plain source view.
  */
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useResolvedTheme } from "../useTheme";
-import { useResource } from "../extensions/renderCache";
-import type { FencedBlockExtension } from "../extensions/types";
+import { useResolvedTheme } from "../../useTheme";
+import { useResource } from "../renderCache";
+import type { BlockPlugin } from "./types";
 
 const DEBOUNCE_MS = 250;
 
-interface ExtensionBlockProps {
-  ext: FencedBlockExtension;
+interface FenceBlockProps {
+  ext: BlockPlugin;
   lang: string;
   code: string;
 }
 
-export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
+export function FenceBlock({ ext, lang, code }: FenceBlockProps) {
   const { t } = useTranslation();
   const theme = useResolvedTheme();
   const { data: html, error } = useResource(
     `fenced\u0000${ext.id}\u0000${theme}\u0000${code}`,
     async () => {
-      const renderer = await ext.load();
+      const renderer = await ext.load?.();
+      if (!renderer) throw new Error("plugin has no renderer");
       const result = await renderer.render(code, { theme });
       if (result.kind !== "html") throw new Error(result.message);
       return result.html;

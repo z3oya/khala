@@ -1,20 +1,30 @@
-/* Registry + routing tests over fixture providers; the suite holds with and
- * without providers/ present because it never imports providers/*. */
+/* Registry + routing tests over fixture plugins; the suite holds with and
+ * without plugins/ present because it never imports plugins/*. */
 import { describe, expect, it } from "vitest";
-import { createFencedRegistry, resolveCodeRoute, resolveMathRoute } from "./registry";
-import type { FencedBlockExtension } from "./types";
+import { createFencedRegistry, resolveCodeRoute } from "./registry";
+import type { BlockPlugin } from "./core/types";
 
-const fixture = (
-  id: string,
-  langs: string[],
-  math?: FencedBlockExtension["math"],
-): FencedBlockExtension => ({
+const fixture = (id: string, langs: string[] = []): BlockPlugin => ({
   id,
   langs,
-  math,
   load: async () => {
     throw new Error("fixtures are never loaded");
   },
+});
+
+const recognizerFixture = (id: string, consume: (i: number) => number | null): BlockPlugin => ({
+  id,
+  recognize: (_lines, i) => {
+    const consumed = consume(i);
+    return consumed === null ? null : { block: id, consumed };
+  },
+  BlockView: () => null,
+});
+
+const inlineFixture = (id: string): BlockPlugin => ({
+  id,
+  matchInline: () => [],
+  mathInlineView: () => null,
 });
 
 describe("createFencedRegistry", () => {
@@ -55,7 +65,7 @@ describe("createFencedRegistry", () => {
 });
 
 describe("resolveCodeRoute", () => {
-  it("routes a closed fence with a claimed lang to the extension", () => {
+  it("routes a closed fence with a claimed lang to the plugin", () => {
     const reg = createFencedRegistry();
     reg.register(fixture("a", ["aaa"]));
     expect(resolveCodeRoute(true, "aaa", reg)?.id).toBe("a");
@@ -80,47 +90,51 @@ describe("resolveCodeRoute", () => {
   });
 });
 
-describe("math claims", () => {
-  it("looks up math capability by kind", () => {
+describe("recognizers", () => {
+  it("joins the chain in registration order", () => {
     const reg = createFencedRegistry();
-    reg.register(fixture("a", ["aaa"], { block: true, inline: true }));
-    expect(reg.lookupMath("block")?.id).toBe("a");
-    expect(reg.lookupMath("inline")?.id).toBe("a");
+    reg.register(recognizerFixture("first", () => null));
+    reg.register(recognizerFixture("second", () => 1));
+    expect(reg.recognizers().map((p) => p.id)).toEqual(["first", "second"]);
   });
 
-  it("misses when nothing claims math", () => {
+  it("ignores a recognizer without its BlockView", () => {
     const reg = createFencedRegistry();
-    reg.register(fixture("a", ["aaa"]));
-    expect(reg.lookupMath("block")).toBeUndefined();
-    expect(reg.lookupMath("inline")).toBeUndefined();
+    reg.register({ id: "lame", recognize: () => ({ block: 1, consumed: 1 }) });
+    expect(reg.recognizers()).toEqual([]);
   });
 
-  it("first registration wins a math kind", () => {
+  it("keeps plugins without a recognizer out of the chain", () => {
     const reg = createFencedRegistry();
-    reg.register(fixture("first", ["aaa"], { inline: true }));
-    reg.register(fixture("second", ["bbb"], { inline: true }));
-    expect(reg.lookupMath("inline")?.id).toBe("first");
-  });
-
-  it("holds block and inline claims independently", () => {
-    const reg = createFencedRegistry();
-    reg.register(fixture("a", ["aaa"], { block: true }));
-    reg.register(fixture("b", ["bbb"], { inline: true }));
-    expect(reg.lookupMath("block")?.id).toBe("a");
-    expect(reg.lookupMath("inline")?.id).toBe("b");
+    reg.register(fixture("plain", ["aaa"]));
+    expect(reg.recognizers()).toEqual([]);
   });
 });
 
-describe("resolveMathRoute", () => {
-  it("gates $$ segments on the math claim", () => {
+describe("inline math claim", () => {
+  it("claims inline math when the pair is present", () => {
     const reg = createFencedRegistry();
-    reg.register(fixture("a", ["aaa"], { block: true }));
-    expect(resolveMathRoute(reg)?.id).toBe("a");
+    reg.register(inlineFixture("a"));
+    expect(reg.inlineOwner()?.id).toBe("a");
   });
 
-  it("routes to plain text when no math claim exists", () => {
+  it("first registration wins the inline claim", () => {
+    const reg = createFencedRegistry();
+    reg.register(inlineFixture("first"));
+    reg.register(inlineFixture("second"));
+    expect(reg.inlineOwner()?.id).toBe("first");
+  });
+
+  it("ignores a half-declared inline claim", () => {
+    const reg = createFencedRegistry();
+    reg.register({ id: "half", matchInline: () => [] });
+    reg.register({ id: "half2", mathInlineView: () => null });
+    expect(reg.inlineOwner()).toBeUndefined();
+  });
+
+  it("misses when nothing claims inline math", () => {
     const reg = createFencedRegistry();
     reg.register(fixture("a", ["aaa"]));
-    expect(resolveMathRoute(reg)).toBeNull();
+    expect(reg.inlineOwner()).toBeUndefined();
   });
 });

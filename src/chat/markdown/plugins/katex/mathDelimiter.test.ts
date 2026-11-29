@@ -1,7 +1,35 @@
 /* Math delimiter tests, including the byte-identity pin for unclosed $$
  * runs and the money-text rejections for inline matching. */
 import { describe, expect, it } from "vitest";
-import { parseInlineMath, splitMathBlocks } from "./mathDelimiter";
+import { parseInlineMath, parseMathBlockAt } from "./mathDelimiter";
+
+type SplitSegment = { type: "math"; tex: string } | { type: "lines"; lines: string[] };
+
+/* Composes the production recognizer per line the way the segment layer's
+ * recognizer chain does, so these pins carry over to the live path. */
+function splitMathBlocks(lines: string[]): SplitSegment[] {
+  const segs: SplitSegment[] = [];
+  let buffer: string[] = [];
+  const flush = () => {
+    if (buffer.length > 0) {
+      segs.push({ type: "lines", lines: buffer });
+      buffer = [];
+    }
+  };
+  for (let i = 0; i < lines.length; ) {
+    const hit = parseMathBlockAt(lines, i);
+    if (hit) {
+      flush();
+      segs.push({ type: "math", tex: hit.tex });
+      i += hit.consumed;
+    } else {
+      buffer.push(lines[i]);
+      i += 1;
+    }
+  }
+  flush();
+  return segs;
+}
 
 describe("splitMathBlocks", () => {
   it("emits a whole-line $$ open/close pair as one math segment", () => {

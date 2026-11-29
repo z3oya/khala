@@ -39,6 +39,7 @@ Guidelines:
 
 ### Changed
 
+- Chat markdown: the renderer is restructured into a `markdown/` module — a minimal core (fences, headings, lists, bold/code/link) plus one unified plugin contract; GFM tables now render through a `sheet` plugin and math/diagrams through their plugins, with unchanged output.
 - `?mock=` accepts comma-combined values.
 - Startup opens the New Task draft.
 - Sidebar header reads "Sessions"; the unfiled zone header reads "Chats".

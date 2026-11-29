@@ -4,7 +4,7 @@ import { Feather, File, Folder, MessagesSquare, SquareSlash, WandSparkles } from
 import type { PermissionDecision, Session } from "./types";
 import { localeOf, type Lang } from "./i18n";
 import { useTranslation } from "react-i18next";
-import { Markdown } from "./blocks/Markdown";
+import { Markdown } from "./markdown/core/Markdown";
 import { ThinkingBlockView } from "./blocks/ThinkingBlock";
 import { ToolCardView } from "./blocks/ToolCard";
 import { PermissionCard } from "./blocks/PermissionCard";

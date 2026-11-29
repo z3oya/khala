@@ -1,12 +1,12 @@
-/* Sample app: mermaid playground over the extensions registry, using the
- * same provider as the chat markdown layer; a missing provider shows an
+/* Sample app: mermaid playground over the markdown plugin registry, using
+ * the same plugin as the chat markdown layer; a missing plugin shows an
  * empty-state notice. */
 import { useState } from "react";
 import type { Lang } from "../../i18n";
 import { useTranslation } from "react-i18next";
 import { useResolvedTheme } from "../../useTheme";
-import { useResource } from "../../extensions/renderCache";
-import { fencedRegistry } from "../../extensions/registry";
+import { useResource } from "../../markdown/renderCache";
+import { fencedRegistry } from "../../markdown/registry";
 
 const zh = {
   presets: "预设",
@@ -75,7 +75,7 @@ export function MermaidPlayground() {
   const { data: renderer, error: rendererError } = useResource(
     ext ? `renderer\u0000${ext.id}` : null,
     async () => {
-      if (!ext) throw new Error("unreachable");
+      if (!ext?.load) throw new Error("unreachable");
       try {
         return await ext.load();
       } catch {

@@ -2,18 +2,12 @@
  * as the library's own red echo; the error path covers load/exception
  * failures only. */
 import { useTranslation } from "react-i18next";
-import type { FencedBlockExtension } from "../extensions/types";
-import { useResource } from "../extensions/renderCache";
-import { renderTex } from "./mathRender";
+import { useResource } from "../../renderCache";
+import { renderTexToHtml } from "./mathRender";
 
-interface MathBlockProps {
-  ext: FencedBlockExtension;
-  tex: string;
-}
-
-export function MathBlock({ ext, tex }: MathBlockProps) {
+export function MathBlock({ tex }: { tex: string }) {
   const { t } = useTranslation();
-  const { data: html } = useResource(`block\u0000${ext.id}\u0000${tex}`, () => renderTex(ext, tex, true));
+  const { data: html } = useResource(`block\u0000katex\u0000${tex}`, () => renderTexToHtml(tex, true));
 
   if (html === null) {
     return (
