@@ -83,10 +83,10 @@ export function ExtensionBlock({ ext, lang, code }: ExtensionBlockProps) {
         )
       ) : (
         <>
-          {error !== "" && (
+          {error !== null && (
             <p className="md-diagram-err">
               {t("blocks.diagramError")}
-              {error ? ` — ${error}` : ""}
+              {error !== "" ? ` — ${error}` : ""}
             </p>
           )}
           <pre className="md-code-pre">
