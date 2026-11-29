@@ -31,6 +31,7 @@ Guidelines:
 - Chat markdown: fenced `mermaid` blocks render as diagrams, with a diagram/source toggle and re-render on theme switch.
 - Chat markdown: LaTeX math via KaTeX — inline `$...$`, `$$` blocks and ```latex fences render as formulas; money-like text stays plain.
 - Chat markdown: fenced `plantuml` blocks render as UML diagrams — local engine, sanitized output, theme-following.
+- Chat markdown: GFM tables — a header row followed by a matching delimiter row renders as a table with column alignment and `\|` escapes; a half-received table stays plain text until the stream completes it.
 - Apps gallery: Mermaid playground with live rendering and presets; a notice shows when the renderer is absent.
 - Frameless main window: the title bar and the sidebar top band drag the window; minimize / maximize / close controls sit at the title bar's right end (Tauri builds).
 - Composer: the attach button opens a file picker; picked files show as chips above the input, removable one by one, and clear on send or session switch.
@@ -53,6 +54,7 @@ Guidelines:
 
 - Task-row tail buttons (archive, ⋯) receive clicks again; the faded-out time label no longer stacks invisibly above them.
 - Task-row buttons: a press with pointer drift no longer arms the row drag and swallows the click.
+- Diagram blocks: switching to the source view no longer shows a dangling "render failed" line.
 
 ## [0.1.0] - 2026-11-08
 

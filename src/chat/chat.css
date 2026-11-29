@@ -1581,6 +1581,35 @@
   color: var(--text-1);
 }
 
+/* GFM tables: shrink to content like GitHub's (max-content, capped by the
+ * container, wide ones scroll), with the .md-code chrome (hairline border,
+ * --r-lg radius, tinted header band). */
+.md-table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  border-spacing: 0;
+}
+.md-table th,
+.md-table td {
+  padding: 6px 12px;
+}
+.md-table th {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.md-table td {
+  border-top: 1px solid var(--border);
+}
+.md-table:last-child {
+  margin-bottom: 0;
+}
+
 .stream-caret {
   display: inline-block;
   width: 7px;

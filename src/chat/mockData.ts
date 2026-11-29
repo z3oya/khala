@@ -43,8 +43,8 @@ export const initialSessions: Session[] = [
     pinned: true,
     archived: false,
     status: "idle",
-    updatedAtMs: now - 38 * min,
-    changeSummary: { fileCount: 3, added: 24, removed: 11 },
+    updatedAtMs: now - 37 * min,
+    changeSummary: { fileCount: 3, added: 72, removed: 11 },
     messages: [
       {
         id: "m1",
@@ -227,6 +227,31 @@ export const initialSessions: Session[] = [
             id: "m4-b2",
             markdown:
               "已加:`--dot-live` 用 2s 透明度脉冲,`prefers-reduced-motion` 下降级为常亮。侧栏会话行与顶栏两处同步生效。",
+          },
+        ],
+      },
+      {
+        id: "m15",
+        role: "user",
+        atMs: now - 38 * min,
+        blocks: [
+          {
+            kind: "text",
+            id: "m15-b1",
+            markdown: "这轮灰阶改动落到哪些文件了?列个清单。",
+          },
+        ],
+      },
+      {
+        id: "m16",
+        role: "assistant",
+        atMs: now - 37 * min,
+        blocks: [
+          {
+            kind: "text",
+            id: "m16-b1",
+            markdown:
+              "本轮清单:\n\n| 文件 | 改动 | 行数 |\n| :--- | :--- | ---: |\n| `src/chat/tokens.css` | 灰阶与圆角三档落地 | +24 |\n| `src/chat/Sidebar.tsx` | 通栏面板、会话分组与状态点 | +31 |\n| `src/chat/chat.css` | 灰阶规范套用到消息流 | **+17** |\n\n合计 **+72 / −11**,全部走语义 token,后续换主题只动 `tokens.css`。",
           },
         ],
       },

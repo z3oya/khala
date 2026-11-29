@@ -1,8 +1,8 @@
 /*
  * Minimal markdown renderer: paragraphs, H1-H4 (deeper levels clamp down),
- * lists, fenced code blocks + copy, inline code, bold, links. Anything
- * outside the set degrades to plain text; only http(s) links become
- * anchors — real streams will carry untrusted markdown.
+ * lists, GFM tables, fenced code blocks + copy, inline code, bold, links.
+ * Anything outside the set degrades to plain text; only http(s) links
+ * become anchors — real streams will carry untrusted markdown.
  */
 import { useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
@@ -12,6 +12,7 @@ import { ExtensionBlock } from "./ExtensionBlock";
 import { InlineMath } from "./InlineMath";
 import { MathBlock } from "./MathBlock";
 import { parseInlineMath, splitMathBlocks } from "./mathDelimiter";
+import { parseTableAt, type TableBlock } from "./tableParser";
 
 interface MarkdownProps {
   markdown: string;
@@ -98,6 +99,35 @@ type Segment =
   | { type: "code"; lang: string; code: string; closed: boolean }
   | { type: "math"; tex: string }
   | { type: "lines"; lines: string[] };
+
+/* Cells re-enter renderInline, so bold/code/links/math keep working inside
+ * a table; alignment is a parse product, hence inline style. */
+function MarkdownTable({ block, keyBase }: { block: TableBlock; keyBase: string }) {
+  return (
+    <table className="md-table">
+      <thead>
+        <tr>
+          {block.headers.map((h, col) => (
+            <th key={col} scope="col" style={{ textAlign: block.aligns[col] }}>
+              {renderInline(h, `${keyBase}-h${col}`)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {block.rows.map((row, r) => (
+          <tr key={r}>
+            {row.map((cell, col) => (
+              <td key={col} style={{ textAlign: block.aligns[col] }}>
+                {renderInline(cell, `${keyBase}-${r}-${col}`)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 /* Math segments split from the buffered line runs only when a math renderer
  * is registered; otherwise segmentation matches the pre-math output exactly. */
@@ -205,6 +235,14 @@ function renderLines(lines: string[], keyBase: string, caret = false): ReactNode
           ))}
         </ol>,
       );
+      continue;
+    }
+    const table = parseTableAt(lines, i);
+    if (table) {
+      flushPara();
+      const key = `${keyBase}-${n++}`;
+      out.push(<MarkdownTable key={key} block={table.block} keyBase={key} />);
+      i += table.consumed;
       continue;
     }
     if (para === null) para = [];
