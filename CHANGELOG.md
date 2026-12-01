@@ -36,6 +36,7 @@ Guidelines:
 - Frameless main window: the title bar and the sidebar top band drag the window; minimize / maximize / close controls sit at the title bar's right end (Tauri builds).
 - Composer: the attach button opens a file picker; picked files show as chips above the input, removable one by one, and clear on send or session switch.
 - Sidebar projects view: the Pinned / Projects / Chats zone headers collapse on click; the state persists.
+- Brand: the sidebar logo is now the brand mark — `public/logo.svg`, the Feather glyph on the ink rounded square, with a dark-mode favicon variant.
 
 ### Changed
 
@@ -46,6 +47,7 @@ Guidelines:
 - Sidebar session list: no visible scrollbar; the top/bottom fade masks mark the scrollable ends.
 - Group heads: the count badge sits right after the name, left-aligned.
 - Sidebar session rows: the relative time and the archive button now share one right-edge slot, swapping in place on hover/focus (touch shows only the button).
+- App icons: favicon and the Tauri bundle/tray icon set are generated from the khala mark, replacing the Vite and Tauri template icons.
 
 ### Removed
 
