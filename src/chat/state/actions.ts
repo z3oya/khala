@@ -1,6 +1,6 @@
 /* Stable action surface — the only bridge from UI/engine to the reducer. */
 import { pathLeaf } from "../../lib/path";
-import type { ChatMessage, Draft, PermissionDecision } from "../types";
+import type { ChatMessage, Draft, PermissionDecision, Project } from "../types";
 import { startScript, uid, type RunRegistry } from "./engine";
 import type { SessionStore } from "./store";
 
@@ -11,6 +11,7 @@ export interface SessionActions {
   resumeQueue(sessionId: string): void;
   newTask(projectId?: string, groupId?: string): void;
   updateDraftText(text: string): void;
+  updateDraftProject(projectId: string | undefined): void;
   deleteSession(id: string): void;
   selectSession(id: string, expectedUnreadAtMs?: number): void;
   resolvePermission(sessionId: string, messageId: string, blockId: string, decision: PermissionDecision): void;
@@ -19,7 +20,8 @@ export interface SessionActions {
   renameSession(id: string, title: string): void;
   markUnread(id: string): void;
   moveToProject(id: string, projectId?: string): void;
-  saveProject(input: { id?: string; name: string; path?: string }): void;
+  switchProjectBranch(id: string, branch: string): void;
+  saveProject(input: { id?: string; name: string; path?: string }): Project | undefined;
   deleteProject(id: string): void;
   toggleProjectPin(id: string): void;
 }
@@ -104,6 +106,8 @@ export function createActions(store: SessionStore, registry: RunRegistry): Sessi
 
     updateDraftText: (text) => store.dispatch({ type: "selection/patchDraft", text }),
 
+    updateDraftProject: (projectId) => store.dispatch({ type: "selection/patchDraftProject", projectId }),
+
     deleteSession(id) {
       registry.cancel(id);
       store.dispatch({ type: "session/remove", id });
@@ -140,19 +144,34 @@ export function createActions(store: SessionStore, registry: RunRegistry): Sessi
 
     moveToProject: (id, projectId) => store.dispatch({ type: "session/patchMeta", id, patch: { projectId } }),
 
+    switchProjectBranch(id, branch) {
+      const p = store.getState().projects.find((x) => x.id === id);
+      if (!p || !p.git || p.git.currentBranch === branch) return;
+      store.dispatch({ type: "project/save", project: { ...p, git: { ...p.git, currentBranch: branch } } });
+    },
+
+    /** Returns the saved project so hosts can act on the result (e.g. select
+     * a freshly created one); undefined when the input was rejected. */
     saveProject(input) {
       const path = input.path?.trim() || undefined;
       const name = input.name.trim() || (path ? pathLeaf(path) : "");
-      if (!name) return;
+      if (!name) return undefined;
       if (input.id) {
         const p = store.getState().projects.find((x) => x.id === input.id);
-        if (p) store.dispatch({ type: "project/save", project: { ...p, name, path } });
-        return;
+        if (!p) return undefined;
+        const saved: Project = { ...p, name, path };
+        store.dispatch({ type: "project/save", project: saved });
+        return saved;
       }
-      store.dispatch({
-        type: "project/save",
-        project: { id: uid("p"), name, path, pinned: false, createdAtMs: Date.now() },
-      });
+      const saved: Project = {
+        id: uid("p"),
+        name,
+        path,
+        pinned: false,
+        createdAtMs: Date.now(),
+      };
+      store.dispatch({ type: "project/save", project: saved });
+      return saved;
     },
 
     deleteProject: (id) => store.dispatch({ type: "project/remove", id }),

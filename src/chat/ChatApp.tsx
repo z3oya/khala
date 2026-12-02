@@ -4,6 +4,7 @@ import { Bot, Puzzle, Settings, Workflow } from "lucide-react";
 import { useMockChat } from "./useMockChat";
 import { useTranslation } from "react-i18next";
 import { TaskSidebar } from "./sidebar/TaskSidebar";
+import { ProjectEditorDialog } from "./sidebar/dialogs";
 import { useTaskSidebarPrefs } from "./sidebar/useTaskSidebarPrefs";
 import { clampSidebarWidth } from "./useSidebarResize";
 import { useTheme } from "./useTheme";
@@ -15,11 +16,11 @@ import { SettingsGearMenu } from "./SettingsGearMenu";
 import { AppsView } from "./apps/AppsView";
 import { LogoToggle } from "./LogoToggle";
 import { MessageList } from "./MessageList";
-import { Composer, type ComposerApi } from "./Composer";
+import { Composer, MODELS, type ComposerApi, type ModelId } from "./Composer";
 import { EmptyState } from "./EmptyState";
 import { PlaceholderView } from "./PlaceholderView";
 import { StatusBar } from "./StatusBar";
-import type { PlaceholderPage, View } from "./types";
+import type { PlaceholderPage, Project, View } from "./types";
 import "./tokens.css";
 import "./chat.css";
 
@@ -61,6 +62,8 @@ export function ChatApp() {
     resumeQueue,
     newTask,
     updateDraftText,
+    updateDraftProject,
+    switchProjectBranch,
     deleteSession,
     selectSession,
     resolvePermission,
@@ -81,6 +84,9 @@ export function ChatApp() {
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [sidebarDragging, setSidebarDragging] = useState(false);
   const [input, setInput] = useState("");
+  const [model, setModel] = useState<ModelId>(MODELS[0]);
+  const [autoApprove, setAutoApprove] = useState(false);
+  const [projectDialog, setProjectDialog] = useState<{ project: Project | null } | null>(null);
 
   const { width: viewportWidth } = useViewportSize();
   const effectiveSidebarWidth = clampSidebarWidth(sidebarWidth, viewportWidth);
@@ -100,6 +106,29 @@ export function ChatApp() {
     () => sessions.map((s) => ({ id: s.id, title: s.title })),
     [sessions],
   );
+
+  const activeProjectId = draft?.projectId;
+  const projectRefs = useMemo(
+    () => projects.map((p) => ({ id: p.id, name: p.name, git: p.git })),
+    [projects],
+  );
+  const handleProjectSave = (input: { id?: string; name: string; path?: string }) => {
+    const saved = saveProject(input);
+    if (saved && projectDialog?.project === null && isDraft) updateDraftProject(saved.id);
+  };
+
+  const composerControls = {
+    model,
+    onModelChange: setModel,
+    autoApprove,
+    onToggleAutoApprove: () => setAutoApprove((v) => !v),
+    projects: projectRefs,
+    projectId: activeProjectId,
+    showProjectRow: isDraft,
+    onSelectProject: updateDraftProject,
+    onSwitchBranch: switchProjectBranch,
+    onNewProject: () => setProjectDialog({ project: null }),
+  };
 
   const doSend = () => {
     send(composerValue);
@@ -173,7 +202,7 @@ export function ChatApp() {
     onArchive: (id: string) => setArchived(id, true),
     onRenameSession: renameSession,
     onMarkUnread: markUnread,
-    onSaveProject: saveProject,
+    onOpenProjectEditor: (target: Project | null) => setProjectDialog({ project: target }),
     onDeleteProject: deleteProject,
     onToggleProjectPin: toggleProjectPin,
     onOpenApps: () => setView("apps"),
@@ -257,6 +286,16 @@ export function ChatApp() {
         />
       )}
 
+      {projectDialog !== null && (
+        <ProjectEditorDialog
+          key={projectDialog.project?.id ?? "new"}
+          project={projectDialog.project ?? undefined}
+          onSave={handleProjectSave}
+          onDelete={deleteProject}
+          onClose={() => setProjectDialog(null)}
+        />
+      )}
+
       {view === "settings" ? (
         <SettingsSidebar
           activeId={settingsSection}
@@ -307,6 +346,7 @@ export function ChatApp() {
                           centered
                           historyKey="draft"
                           sessions={sessionRefs}
+                          {...composerControls}
                         />
                       }
                     />
@@ -335,6 +375,7 @@ export function ChatApp() {
                           onRemoveQueued={(i) => removeQueued(activeSession.id, i)}
                           queuePaused={queuePaused}
                           onResumeQueue={() => resumeQueue(activeSession.id)}
+                          {...composerControls}
                         />
                       </div>
                     </>

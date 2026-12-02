@@ -100,6 +100,11 @@ function reducer(state: SessionState, action: Action): SessionState {
       return { ...state, draft: { ...state.draft, text: action.text } };
     }
 
+    case "selection/patchDraftProject": {
+      if (!state.draft || state.draft.projectId === action.projectId) return state;
+      return { ...state, draft: { ...state.draft, projectId: action.projectId } };
+    }
+
     case "session/commitDraft": {
       const d = state.draft;
       if (!d) return state;

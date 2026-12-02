@@ -12,7 +12,7 @@ import { useSignalHandler } from "../state/documentSignals";
 import { GroupedView } from "./GroupedView";
 import { ProjectTree } from "./ProjectTree";
 import { TimelineView } from "./TimelineView";
-import { ProjectEditorDialog, RenameDialog } from "./dialogs";
+import { RenameDialog } from "./dialogs";
 import type { TaskRowOps } from "./TaskRow";
 import { useScrollMask } from "./useScrollMask";
 import type { SidebarView, TaskSidebarPrefs } from "./useTaskSidebarPrefs";
@@ -38,7 +38,8 @@ interface Props {
   onArchive: (id: string) => void;
   onRenameSession: (id: string, title: string) => void;
   onMarkUnread: (id: string) => void;
-  onSaveProject: (input: { id?: string; name: string; path?: string }) => void;
+  /** null = create mode; Project = edit. The dialog itself lives in ChatApp. */
+  onOpenProjectEditor: (target: Project | null) => void;
   onDeleteProject: (id: string) => void;
   onToggleProjectPin: (id: string) => void;
   onOpenApps: () => void;
@@ -79,7 +80,7 @@ export function TaskSidebar(props: Props) {
     onArchive,
     onRenameSession,
     onMarkUnread,
-    onSaveProject,
+    onOpenProjectEditor,
     onDeleteProject,
     onToggleProjectPin,
     onOpenApps,
@@ -94,7 +95,6 @@ export function TaskSidebar(props: Props) {
 
   const [ctx, setCtx] = useState<{ x: number; y: number; items: CtxItem[] } | null>(null);
   const [renameId, setRenameId] = useState<string | null>(null);
-  const [editorProject, setEditorProject] = useState<Project | null | undefined>(undefined);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement | null>(null);
   const startResize = useSidebarResize({ width, onWidth, onDragging });
@@ -289,8 +289,8 @@ export function TaskSidebar(props: Props) {
               setExpanded={setExpanded}
               ops={ops}
               onNewTask={(projectId) => onNewTask(projectId)}
-              onNewProject={() => setEditorProject(null)}
-              onEditProject={(id) => setEditorProject(projects.find((p) => p.id === id) ?? null)}
+              onNewProject={() => onOpenProjectEditor(null)}
+              onEditProject={(id) => onOpenProjectEditor(projects.find((p) => p.id === id) ?? null)}
               onToggleProjectPin={onToggleProjectPin}
               onDeleteProject={onDeleteProject}
             />
@@ -332,15 +332,6 @@ export function TaskSidebar(props: Props) {
           session={renameTarget}
           onSubmit={(title) => onRenameSession(renameTarget.id, title)}
           onClose={() => setRenameId(null)}
-        />
-      )}
-      {editorProject !== undefined && (
-        <ProjectEditorDialog
-          key={editorProject?.id ?? "new"}
-          project={editorProject ?? undefined}
-          onSave={onSaveProject}
-          onDelete={onDeleteProject}
-          onClose={() => setEditorProject(undefined)}
         />
       )}
     </aside>

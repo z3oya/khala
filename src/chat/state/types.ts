@@ -28,6 +28,7 @@ export type Action =
   | { type: "selection/set"; sessionId: string; expectedUnreadAtMs?: number }
   | { type: "selection/draft"; seed?: Draft }
   | { type: "selection/patchDraft"; text: string }
+  | { type: "selection/patchDraftProject"; projectId: string | undefined }
   | { type: "session/commitDraft"; sessionId: string; text: string; userMsg: ChatMessage; replyMsg: ChatMessage }
   | { type: "session/patchMeta"; id: string; patch: Partial<SessionMeta> }
   | { type: "session/archive"; id: string; archived: boolean }

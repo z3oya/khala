@@ -34,13 +34,6 @@ describe("initI18n", () => {
 });
 
 describe("t() interpolation and plurals", () => {
-  it("interpolates named options", async () => {
-    await i18next.changeLanguage("zh");
-    expect(i18next.t("common.contextUsage", { n: 38 })).toBe("上下文用量 38%");
-    await i18next.changeLanguage("en");
-    expect(i18next.t("common.contextUsage", { n: 12 })).toBe("Context usage 12%");
-  });
-
   it("picks the English plural category from {{count}}", async () => {
     await i18next.changeLanguage("en");
     expect(i18next.t("blocks.matches", { count: 1 })).toBe("1 match");

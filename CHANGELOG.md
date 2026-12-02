@@ -37,9 +37,12 @@ Guidelines:
 - Composer: the attach button opens a file picker; picked files show as chips above the input, removable one by one, and clear on send or session switch.
 - Sidebar projects view: the Pinned / Projects / Chats zone headers collapse on click; the state persists.
 - Brand: the sidebar logo is now the brand mark — `public/logo.svg`, the Feather glyph on the ink rounded square, with a dark-mode favicon variant.
+- Composer: a draft-only project row inside the input card — a project-selector chip (folder icons, "new project" entry opening the shared project dialog, "no project" clear option, hover X to detach) plus an inline branch switcher for git-backed projects (upward menu; mock branches).
 
 ### Changed
 
+- Composer bar: the model selector and the permission-mode toggle move from the card header into the composer bottom bar (mode after attach, model left of send with an upward menu); the header keeps only the title. Both selections survive view switches and composer remounts.
+- Project mock data: `Project.git { currentBranch, branches }` replaces the flat `branch` string; switching branches is a store action.
 - Chat markdown: the renderer is restructured into a `markdown/` module — a minimal core (fences, headings, lists, bold/code/link) plus one unified plugin contract; GFM tables now render through a `sheet` plugin and math/diagrams through their plugins, with unchanged output.
 - `?mock=` accepts comma-combined values.
 - Startup opens the New Task draft.
@@ -52,6 +55,7 @@ Guidelines:
 ### Removed
 
 - "Show more / Show all" folding in task lists.
+- Card-header context-usage meter and composer hint chips ("/ commands", "$ skills", "@ mentions", "# sessions") — mention triggers are typed directly.
 
 ### Fixed
 

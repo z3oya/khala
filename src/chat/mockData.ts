@@ -7,8 +7,24 @@ const day = 24 * hour;
 const now = Date.now();
 
 export const initialProjects: Project[] = [
-  { id: "p-khala", name: "khala", path: "~/lab/khala", group: "lab", pinned: true, createdAtMs: now - 30 * day },
-  { id: "p-goose", name: "goose", path: "~/lab/goose", group: "lab", pinned: false, createdAtMs: now - 20 * day },
+  {
+    id: "p-khala",
+    name: "khala",
+    path: "~/lab/khala",
+    git: { currentBranch: "main", branches: ["main", "dev", "feat/composer"] },
+    group: "lab",
+    pinned: true,
+    createdAtMs: now - 30 * day,
+  },
+  {
+    id: "p-goose",
+    name: "goose",
+    path: "~/lab/goose",
+    git: { currentBranch: "feat/drag-reorder", branches: ["main", "feat/drag-reorder"] },
+    group: "lab",
+    pinned: false,
+    createdAtMs: now - 20 * day,
+  },
   { id: "p-blog", name: "blog", path: "~/space/blog", pinned: false, createdAtMs: now - 9 * day },
 ];
 

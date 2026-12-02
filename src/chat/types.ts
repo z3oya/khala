@@ -20,9 +20,16 @@ export interface Project {
   id: string;
   name: string;
   path?: string;
+  /** Present = the project is a git repo; branches includes currentBranch. */
+  git?: ProjectGit;
   group?: string;
   pinned: boolean;
   createdAtMs: number;
+}
+
+export interface ProjectGit {
+  currentBranch: string;
+  branches: string[];
 }
 
 export type GroupColor = "gray" | "red" | "orange" | "yellow" | "green" | "blue" | "purple";
